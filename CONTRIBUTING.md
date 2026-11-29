@@ -41,6 +41,7 @@
   - `[major]`: a change that breaks the worlds or the API. 1.2.3 becomes 2.0.0.
 - The version starts from the last release tag (`vX.Y.Z`). The commits after the tag apply their bump in order, the oldest first. A commit with no marker keeps the version. A commit of Dependabot counts as `[patch]`.
 - `python3 scripts/version.py version --rev <commit>` gives the version of a commit.
+- `scripts/bump-overrides.txt` gives a bump for a commit with a wrong marker on `develop`. The bump of the file replaces the marker of the commit title: `patch`, `minor`, `major` or `none`. Each line has the full hash of the commit and the bump. Do not change the history of `develop`.
 - The workflow **Build** has one job for each task. The jobs are: the version, the tests of the scripts, the build (compilation, format and translations), the unit tests and the GameTests.
 - The jobs keep the Gradle downloads in a cache (the dependencies, the Gradle distribution and the NeoForge artifacts). The jobs on `develop` and `main` write the cache. The pull requests read the cache of `develop`. Gradle tries a failed download up to 6 times (also for HTTP 429). See `.github/actions/setup-build/action.yml`.
 - The workflow **Build** gives each build a version. A build of `develop` has the version of the commit with `-dev.<commit>`. A pull request has the version after the merge with `-pr.<number>.<commit>`.
