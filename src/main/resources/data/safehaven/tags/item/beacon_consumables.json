@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:amethyst_shard",
+    "minecraft:prismarine_crystals",
+    "minecraft:quartz",
+    {
+      "id": "#beaconhold:beacon_consumables",
+      "required": false
+    }
+  ]
+}

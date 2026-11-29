@@ -1,6 +1,6 @@
-# Beaconhold design
+# SafeHaven design
 
-Beaconhold is a mod for Minecraft 1.21.1 (NeoForge). It gives more functions to the beacon, and an API so that other mods add functions to the beacon.
+SafeHaven is a mod for Minecraft 1.21.1 (NeoForge). It gives more functions to the beacon, and an API so that other mods add functions to the beacon.
 
 ## State
 
@@ -10,7 +10,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
 
 - **Pyramid level**: the number of complete layers of the pyramid under the beacon, from 0 to 4. The game calculates this number.
 - **Beam**: the light beam of the beacon. A block that stops light (for example stone) stops the beam. Glass does not stop the beam.
-- **Function**: a Beaconhold effect of a beacon, for example "no hostile spawns". A function is different from a vanilla power (Speed, Haste, Resistance, Jump Boost, Strength, Regeneration).
+- **Function**: a SafeHaven effect of a beacon, for example "no hostile spawns". A function is different from a vanilla power (Speed, Haste, Resistance, Jump Boost, Strength, Regeneration).
 - **Area**: the space where the functions and the vanilla powers of a beacon have an effect. A beacon has one area.
 
 ## Functions
@@ -28,11 +28,11 @@ The mod has the API for other mods, the area of a beacon and the command for the
   2. The pyramid level is 1 or more.
   3. No block stops the beam.
   4. The beacon has fuel or a stock of the consumable (see [Cost](#cost)).
-- A beacon with no active function has no effect of Beaconhold.
+- A beacon with no active function has no effect of SafeHaven.
 
 ### No hostile spawns
 
-- The id of the function is `beaconhold:no_hostile_spawns`.
+- The id of the function is `safehaven:no_hostile_spawns`.
 - A hostile mob does not spawn in the area of an active beacon with this function.
 - A hostile mob is a mob of the `monster` category of the game. Examples: zombie, skeleton, creeper, spider, phantom, slime.
 - The function stops these spawns:
@@ -50,7 +50,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
 
 ### Loaded chunks
 
-- The id of the function is `beaconhold:loaded_chunks`.
+- The id of the function is `safehaven:loaded_chunks`.
 - An active beacon with this function keeps the chunks of its area loaded. The chunks tick as if a player is near them: the crops grow and the machines operate.
 - The area is the same column as for the other functions (see [Area](#area)). The beacon loads each chunk that the area touches: a chunk with at least one column of blocks in the area.
 - The number of chunks depends on the position of the beacon in its chunk. The numbers for the default radii:
@@ -68,7 +68,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
 - A beacon with a known owner has the two limits. A beacon with no known owner has only the limit of the server.
 - When a beacon starts and a limit is near, the beacon loads fewer chunks. It loads its own chunk first, then the nearest chunks.
 - When a beacon releases its chunks, the beacons that got fewer chunks get the free capacity at the end of the tick. The limit for each player also applies. The beacons get their chunks in the order of the dimensions, then in the order of their start. A beacon that started first gets the free capacity first. No beacon gets fewer chunks because of a release.
-- The command `/beaconhold chunks limit` shows the number of loaded chunks and the limit. The command `/beaconhold chunks limit <chunks>` sets the limit, applies it at once and saves the server options. Only an operator can use the command.
+- The command `/safehaven chunks limit` shows the number of loaded chunks and the limit. The command `/safehaven chunks limit <chunks>` sets the limit, applies it at once and saves the server options. Only an operator can use the command.
 - The chunks stay loaded after a restart of the server. Each dimension saves the list of the chunks that each beacon loads. NeoForge saves the tickets of the chunks. When the server loads a world, it removes the tickets that the saved list of the chunks does not contain.
 - When the server starts, it makes the tickets agree with the saved lists:
   - An active beacon with this function in the saved list of the beacons gets a ticket again for each of its saved chunks.
@@ -103,9 +103,9 @@ The mod has the API for other mods, the area of a beacon and the command for the
 ## Selection of the function
 
 - An operator sets the function of a beacon with a command:
-  - `/beaconhold function set <position> <function>` sets the function.
-  - `/beaconhold function clear <position>` removes the function.
-  - `/beaconhold function get <position>` shows the function and its state.
+  - `/safehaven function set <position> <function>` sets the function.
+  - `/safehaven function clear <position>` removes the function.
+  - `/safehaven function get <position>` shows the function and its state.
 - The player selects the function in the function screen of the beacon:
   - The button "Functions" next to the vanilla beacon screen opens the function screen. The rules of the vanilla beacon screen (distance, lock) also apply to the function screen.
   - The function screen lists the functions of the registry, sorted by id, with an icon. The entry "No function" removes the function. With more than 5 entries, the screen has pages.
@@ -121,11 +121,11 @@ The mod has the API for other mods, the area of a beacon and the command for the
 ## Cost
 
 - The consumable keeps the beacon on: its beam, its vanilla powers, its function and its dome. The cost does not depend on the function. A beacon with no function also uses the consumable.
-- The consumable is an item of the game. The beacon accepts the items of the item tag `beaconhold:beacon_consumables`. The items are alternatives for the same fuel. The list:
+- The consumable is an item of the game. The beacon accepts the items of the item tag `safehaven:beacon_consumables`. The items are alternatives for the same fuel. The list:
   - amethyst shard,
   - prismarine crystals,
   - nether quartz.
-- A data pack can change the tag.
+- A data pack can change the tag. The tag also contains the items of the tag `#beaconhold:beacon_consumables`, when a data pack has this tag.
 - The player puts one stack of the consumable in the slot of the function screen. The slot accepts one stack of one item.
 - A hopper, or a pipe of another mod, puts the consumable into the stock from all the sides of the beacon. It uses the item capability of the beacon. It puts items only into an empty stock or a stock of the same item, up to one stack. A hopper or a pipe cannot take items out of the stock.
 - The server option `cost.ticksPerItem` gives the number of ticks for each item. The default value is 3,750 ticks, so one stack of 64 items lasts 10 game days.
@@ -151,12 +151,24 @@ The mod has the API for other mods, the area of a beacon and the command for the
 - The game does not save the pyramid level and the beam. After a load of its chunk, a beacon scans its beam again, then calculates its pyramid level at the next update. Until then, an active beacon keeps its saved state and uses no consumable. A change of the function applies at once.
 - When a loaded chunk has no beacon at the position of an entry, the server removes the entry.
 
+### Ids of the namespace `beaconhold`
+
+Some worlds save the data of the mod with the namespace `beaconhold`. The mod reads these ids as the ids of the mod (class `LegacyIds`):
+
+- The registries of the attachments, of the menus and of the beacon functions have an alias `beaconhold:<path>` for each entry `safehaven:<path>`.
+- The beacons read a function id `beaconhold:<path>` as `safehaven:<path>`, in their attachments and in the saved list of the beacons.
+- When a dimension has no saved list `safehaven_beacons` or `safehaven_loaded_chunks`, the lists `beaconhold_beacons` and `beaconhold_loaded_chunks` give the data. The dimension then saves the data with the new name.
+- When the config file `safehaven-server.toml` or `safehaven-client.toml` does not exist, the mod copies `beaconhold-server.toml` or `beaconhold-client.toml` of the same folder. The folders are `config`, `defaultconfigs` and the folder `serverconfig` of the world.
+- The command `/beaconhold` is an alias of `/safehaven`.
+- The item tag `safehaven:beacon_consumables` contains the tag `#beaconhold:beacon_consumables` of a data pack, when the tag exists.
+- NeoForge removes the chunk tickets of the controller `beaconhold:beacon`. When the server starts, the beacons with the function "loaded chunks" get their tickets again from the saved list of the chunks.
+
 ## API
 
 The API is for other mods. [api.md](api.md) gives the dependency and examples. For example, Folkhold Events can protect the blocks near a beacon from storms and earthquakes.
 
-- The API is in the package `io.github.nicolasgoyon.beaconhold.api`. Each public class has Javadoc.
-- **Registry**: a NeoForge registry of beacon functions (`beaconhold:beacon_function`). Another mod registers its functions with a `DeferredRegister`. A function has an id, a name (a translation key from the id) and an icon.
+- The API is in the package `io.github.nicolasgoyon.safehaven.api`. Each public class has Javadoc.
+- **Registry**: a NeoForge registry of beacon functions (`safehaven:beacon_function`). Another mod registers its functions with a `DeferredRegister`. A function has an id, a name (a translation key from the id) and an icon.
 - **Queries** (on the server thread):
   - the active beacons that cover a position with a given function,
   - "is a position in the area of an active beacon with a given function",
@@ -189,9 +201,9 @@ The API is for other mods. [api.md](api.md) gives the dependency and examples. F
 
 ## Options
 
-The server options are in `serverconfig/beaconhold-server.toml` in the world folder. The client options are in `config/beaconhold-client.toml`. The mod list of the game gives a screen to change the options.
+The server options are in `serverconfig/safehaven-server.toml` in the world folder. The client options are in `config/safehaven-client.toml`. The mod list of the game gives a screen to change the options.
 
-A change of the server options applies at once to the active beacons. The server reads the file again after a change. The command `/beaconhold chunks limit <chunks>` also applies its change at once.
+A change of the server options applies at once to the active beacons. The server reads the file again after a change. The command `/safehaven chunks limit <chunks>` also applies its change at once.
 
 - The areas use the new radii. The queries of the API and the function "no hostile spawns" use the new areas.
 - The clients get the areas again, so the domes show the new areas.
@@ -209,7 +221,7 @@ A change of the server options applies at once to the active beacons. The server
 | `loadedChunks.maxChunksPerPlayer` | server | 256 | #19 |
 | `cost.ticksPerItem` | server | 3750 | #7 |
 | `cost.consumableRequired` | server | on | #34 |
-| `beaconhold:beacon_consumables` | item tag (data) | amethyst shard, prismarine crystals, nether quartz | #8 |
+| `safehaven:beacon_consumables` | item tag (data) | amethyst shard, prismarine crystals, nether quartz | #8 |
 | `dome.enabled` | client | on | #9 |
 | `dome.veilColor`, `dome.ringColor` | client | `#9EE8FF` | #33 |
 | `dome.veilOpacity`, `dome.ringOpacity` | client | 12, 50 (percent) | #33 |

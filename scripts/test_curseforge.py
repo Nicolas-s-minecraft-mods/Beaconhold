@@ -26,28 +26,28 @@ class CurseForgeTest(unittest.TestCase):
             curseforge.game_versions(VERSIONS, TYPES, "1.99")
 
     def test_metadata_has_the_notes_and_the_versions(self):
-        data = curseforge.metadata("1.2.3", "Notes", {"mod_name": "Beaconhold"}, [10, 20], "beta")
+        data = curseforge.metadata("1.2.3", "Notes", {"mod_name": "SafeHaven"}, [10, 20], "beta")
 
-        self.assertEqual("Beaconhold 1.2.3", data["displayName"])
+        self.assertEqual("SafeHaven 1.2.3", data["displayName"])
         self.assertEqual("markdown", data["changelogType"])
         self.assertEqual([10, 20], data["gameVersions"])
         self.assertEqual("beta", data["releaseType"])
 
     def test_multipart_has_the_metadata_and_the_file(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "beaconhold-1.2.3.jar"
+            path = pathlib.Path(folder) / "safehaven-1.2.3.jar"
             path.write_bytes(b"JAR")
 
             body = curseforge.multipart("b", {"a": 1}, path)
 
         self.assertIn(b'name="metadata"', body)
         self.assertIn(json.dumps({"a": 1}).encode(), body)
-        self.assertIn(b'filename="beaconhold-1.2.3.jar"', body)
+        self.assertIn(b'filename="safehaven-1.2.3.jar"', body)
         self.assertTrue(body.endswith(b"--b--\r\n"))
 
     def test_no_project_publishes_nothing(self):
         with tempfile.TemporaryDirectory() as folder:
-            pathlib.Path(folder, "gradle.properties").write_text("mod_id=beaconhold\ncurseforge_project_id=\n")
+            pathlib.Path(folder, "gradle.properties").write_text("mod_id=safehaven\ncurseforge_project_id=\n")
             cwd = os.getcwd()
             os.chdir(folder)
             try:

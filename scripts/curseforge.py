@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish Beaconhold to CurseForge.
+"""Publish SafeHaven to CurseForge.
 
     CURSEFORGE_TOKEN=... python3 scripts/curseforge.py publish --version 1.2.3 --notes notes.md
 
