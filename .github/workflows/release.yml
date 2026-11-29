@@ -3,7 +3,7 @@ name: Release
 # A merge of develop into main makes a release. The version comes from the bump markers of the commits (see
 # scripts/version.py). The workflow tags the commit of develop, creates a GitHub Release with the jar and the release
 # notes, then publishes the jar, the sources jar and the Javadoc jar to GitHub Packages (Maven), for the mods that use
-# the API of Beaconhold. The release comes first: a Maven version is immutable, so a failed release step can run again
+# the API of SafeHaven. The release comes first: a Maven version is immutable, so a failed release step can run again
 # only when the publication did not happen.
 # The job CurseForge publishes the jar to CurseForge when gradle.properties has curseforge_project_id. It needs the
 # secret CURSEFORGE_TOKEN (an API token of CurseForge). A fork skips it.
@@ -96,8 +96,8 @@ jobs:
       - name: Upload the jars
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: beaconhold-mod
-          path: build/libs/beaconhold-*.jar
+          name: safehaven-mod
+          path: build/libs/safehaven-*.jar
           if-no-files-found: error
 
   github-release:
@@ -122,7 +122,7 @@ jobs:
       - name: Download the jars
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: beaconhold-mod
+          name: safehaven-mod
           path: build/libs
 
       - name: Write the release notes
@@ -131,7 +131,7 @@ jobs:
       - name: Upload the release notes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: beaconhold-release-notes
+          name: safehaven-release-notes
           path: build/release-notes.md
           if-no-files-found: error
 
@@ -139,9 +139,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$TAG" "build/libs/beaconhold-${VERSION}.jar" \
+          gh release create "$TAG" "build/libs/safehaven-${VERSION}.jar" \
             --target "$COMMIT" \
-            --title "Beaconhold ${VERSION}" \
+            --title "SafeHaven ${VERSION}" \
             --notes-file build/release-notes.md
 
   github-packages:
@@ -183,13 +183,13 @@ jobs:
       - name: Download the jars
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: beaconhold-mod
+          name: safehaven-mod
           path: build/libs
 
       - name: Download the release notes
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: beaconhold-release-notes
+          name: safehaven-release-notes
           path: build
 
       # With no curseforge_project_id in gradle.properties, the script publishes nothing and the job passes.

@@ -5,7 +5,7 @@
 - Write all code, comments, documentation, commit messages, issues and pull requests in English.
 - Use the style of ASD-STE100 (Simplified Technical English): short sentences, active voice, one instruction for each sentence, no semicolons.
 - Documentation and comments describe the current state of the code and of the project. Do not refer to earlier versions, to the origin of a document or to the reason for a change. Put this information in commit messages and pull requests.
-- The mod supports English (`en_us`) and French (`fr_fr`). Each text that the player sees has a key in the two files of `src/main/resources/assets/beaconhold/lang/`. The build fails when a key is missing in one file (`checkTranslations`).
+- The mod supports English (`en_us`) and French (`fr_fr`). Each text that the player sees has a key in the two files of `src/main/resources/assets/safehaven/lang/`. The build fails when a key is missing in one file (`checkTranslations`).
 
 ## Workflow
 

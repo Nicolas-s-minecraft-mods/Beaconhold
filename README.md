@@ -1,6 +1,6 @@
-# Beaconhold
+# SafeHaven
 
-<img src="docs/beaconhold_logo.png" alt="Logo of Beaconhold" width="128">
+<img src="docs/safehaven_logo.png" alt="Logo of SafeHaven" width="128">
 
 NeoForge mod: more functions for the beacon (no hostile spawns, loaded chunks) and an API for other mods.
 
@@ -19,7 +19,7 @@ A beacon keeps its vanilla powers and can have one function of the mod at a time
 - **One area**: the functions, the vanilla powers and the dome use one area. The area is a vertical column from the bottom to the top of the world. Its radius is 20, 38, 57 or 75 blocks for the pyramid levels 1 to 4.
 - **Stronger vanilla powers**: each vanilla power of a beacon that is on gets one more level. For example, Speed I becomes Speed II.
 - **No hostile spawns**: no hostile mob spawns in the area. An option also stops the monster spawners and the trial spawners. Patrols, raids and the spawns that a player starts are not stopped.
-- **Loaded chunks**: the beacon keeps the chunks of its area loaded. The server has a limit for all the beacons (512 chunks) and a limit for each player (256 chunks). Under a limit, the beacon that started first has priority. An operator can change the limit of the server with the command `/beaconhold chunks limit <chunks>`.
+- **Loaded chunks**: the beacon keeps the chunks of its area loaded. The server has a limit for all the beacons (512 chunks) and a limit for each player (256 chunks). Under a limit, the beacon that started first has priority. An operator can change the limit of the server with the command `/safehaven chunks limit <chunks>`.
 - **Energy dome**: a beacon that is on shows its area as a light energy dome. From far, the dome is a faint veil. Near the edge, it is a ring of light on the ground, with particles.
 - **Low stock**: with less than one game day of stock, the beacon warns the players in its area.
 
