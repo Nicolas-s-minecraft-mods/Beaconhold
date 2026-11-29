@@ -123,7 +123,7 @@ public final class BeaconholdConfig {
                             + "rule. A beacon with a pyramid and a free beam is on, and it keeps its stock.")
                     .translation(key("consumableRequired"))
                     .define("consumableRequired", true);
-            ticksPerItem = builder.comment("The number of ticks for each consumable item of an active function. "
+            ticksPerItem = builder.comment("The number of ticks for each consumable item of a beacon that is on. "
                             + "With 3750 ticks, one stack of 64 items lasts 10 game days.")
                     .translation(key("ticksPerItem"))
                     .defineInRange(
