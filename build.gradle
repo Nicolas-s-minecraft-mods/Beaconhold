@@ -1,4 +1,4 @@
-// The Beaconhold mod: one project, with the sources of the mod (main), the unit tests (test) and the in-game tests
+// The SafeHaven mod: one project, with the sources of the mod (main), the unit tests (test) and the in-game tests
 // (gametest).
 //
 //   ./gradlew build                      compiles, checks the format and the translations, runs the unit tests
@@ -227,10 +227,10 @@ publishing {
         }
     }
     repositories {
-        // GitHub Packages, for the mods that use the API of Beaconhold.
+        // GitHub Packages, for the mods that use the API of SafeHaven.
         maven {
             name = 'GitHubPackages'
-            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/beaconhold')
+            url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/safehaven')
             credentials {
                 username = providers.environmentVariable('GITHUB_ACTOR').getOrElse('')
                 password = providers.environmentVariable('GITHUB_TOKEN').getOrElse('')

@@ -1,6 +1,6 @@
-# Beaconhold API
+# SafeHaven API
 
-The API lets another mod add functions to the beacon, and ask if a position is in the area of a beacon with a function. The API is the package `io.github.nicolasgoyon.beaconhold.api`. The other packages of the mod are not the API: they can change in each version.
+The API lets another mod add functions to the beacon, and ask if a position is in the area of a beacon with a function. The API is the package `io.github.nicolasgoyon.safehaven.api`. The other packages of the mod are not the API: they can change in each version.
 
 ## Add the dependency
 
@@ -9,8 +9,8 @@ Each release publishes the jar, the sources jar and the Javadoc jar to GitHub Pa
 ```groovy
 repositories {
     maven {
-        name = 'Beaconhold'
-        url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/beaconhold')
+        name = 'SafeHaven'
+        url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/safehaven')
         credentials {
             username = providers.environmentVariable('GITHUB_ACTOR').getOrElse('')
             password = providers.environmentVariable('GITHUB_TOKEN').getOrElse('')
@@ -20,22 +20,22 @@ repositories {
 
 dependencies {
     // Replace 0.2.0 with the version of a release (tag v0.2.0).
-    implementation 'io.github.nicolasgoyon.beaconhold:beaconhold:0.2.0'
+    implementation 'io.github.nicolasgoyon.safehaven:safehaven:0.2.0'
 }
 ```
 
-Add Beaconhold to `neoforge.mods.toml`. Use `type = "optional"` if your mod also operates with no Beaconhold:
+Add SafeHaven to `neoforge.mods.toml`. Use `type = "optional"` if your mod also operates with no SafeHaven:
 
 ```toml
 [[dependencies.examplemod]]
-modId = "beaconhold"
+modId = "safehaven"
 type = "optional"
 versionRange = "[0.2,)"
 ordering = "NONE"
 side = "BOTH"
 ```
 
-With an optional dependency, call the API only when `ModList.get().isLoaded("beaconhold")` is true. Put the calls in a separate class, so that the game does not load the classes of the API when Beaconhold is not there.
+With an optional dependency, call the API only when `ModList.get().isLoaded("safehaven")` is true. Put the calls in a separate class, so that the game does not load the classes of the API when SafeHaven is not there.
 
 ## Register a function
 
@@ -44,7 +44,7 @@ A beacon has one function at a time. The function is an addition to the vanilla 
 ```java
 public final class ExampleFunctions {
     public static final DeferredRegister<BeaconFunction> FUNCTIONS =
-            DeferredRegister.create(BeaconholdApi.FUNCTION_REGISTRY_KEY, "examplemod");
+            DeferredRegister.create(SafeHavenApi.FUNCTION_REGISTRY_KEY, "examplemod");
 
     public static final DeferredHolder<BeaconFunction, BeaconFunction> STORM_SHIELD = FUNCTIONS.register(
             "storm_shield", () -> BeaconFunction.builder().icon(() -> Items.LIGHTNING_ROD).build());
@@ -71,11 +71,11 @@ The queries operate on the server thread. They use the saved list of the beacons
 ```java
 ResourceKey<BeaconFunction> shield = ExampleFunctions.STORM_SHIELD.getKey();
 
-if (BeaconholdApi.isCovered(serverLevel, pos, shield)) {
+if (SafeHavenApi.isCovered(serverLevel, pos, shield)) {
     // The storm does not damage this block.
 }
 
-for (ActiveBeacon beacon : BeaconholdApi.beaconsCovering(serverLevel, pos, shield)) {
+for (ActiveBeacon beacon : SafeHavenApi.beaconsCovering(serverLevel, pos, shield)) {
     int radius = beacon.area().radius();
 }
 ```
@@ -102,9 +102,9 @@ A beacon updates its state each 80 ticks (4 seconds). A beacon in a chunk that i
 ## Get and set the function of a beacon
 
 ```java
-Optional<ResourceKey<BeaconFunction>> function = BeaconholdApi.getFunction(serverLevel, beaconPos);
-boolean done = BeaconholdApi.setFunction(serverLevel, beaconPos, shield);
-BeaconholdApi.setFunction(serverLevel, beaconPos, null); // removes the function
+Optional<ResourceKey<BeaconFunction>> function = SafeHavenApi.getFunction(serverLevel, beaconPos);
+boolean done = SafeHavenApi.setFunction(serverLevel, beaconPos, shield);
+SafeHavenApi.setFunction(serverLevel, beaconPos, null); // removes the function
 ```
 
 `setFunction` needs a beacon in a loaded chunk. It returns false if there is no beacon at the position.

@@ -121,6 +121,42 @@ class HistoryTest(unittest.TestCase):
         _, _, on_main = version.history(merge)
         self.assertEqual("1.0.0", str(on_main[-1].version))
 
+    def test_override_replaces_the_marker_of_a_commit(self):
+        self.commit("fix(world): gates [patch] (#2)")
+        major = self.commit("refactor!: rename the mod [major] (#3)")
+        patch = self.commit("fix(world): boats [patch] (#4)")
+        self.commit("feat(world): caravans [minor] (#5)")
+        os.makedirs("scripts", exist_ok=True)
+        with open(version.OVERRIDES, "w", encoding="utf-8") as out:
+            out.write(f"# The rename is a 0.x release.\n{major} minor\n{patch} none  # no bump\n")
+        self.git("add", version.OVERRIDES)
+        self.commit("ci: add the bump overrides [patch] (#6)")
+        _, _, commits = version.history("develop")
+        # The first commit is the commit with no marker of setUp.
+        self.assertEqual(["0.1.0", "0.1.1", "0.2.0", "0.2.0", "0.3.0", "0.3.1"], [str(c.version) for c in commits])
+        self.assertEqual("minor", commits[2].bump)
+        self.assertIsNone(commits[3].bump)
+
+    def test_override_applies_only_at_a_commit_that_contains_the_file(self):
+        major = self.commit("refactor!: rename the mod [major] (#2)")
+        before = self.git("rev-parse", "HEAD")
+        os.makedirs("scripts", exist_ok=True)
+        with open(version.OVERRIDES, "w", encoding="utf-8") as out:
+            out.write(f"{major} minor\n")
+        self.git("add", version.OVERRIDES)
+        self.commit("ci: add the bump overrides (#3)")
+        self.assertEqual("1.0.0", str(version.history(before)[2][-1].version))
+        self.assertEqual("0.2.0", str(version.history("develop")[2][-1].version))
+
+    def test_override_with_a_wrong_line(self):
+        os.makedirs("scripts", exist_ok=True)
+        with open(version.OVERRIDES, "w", encoding="utf-8") as out:
+            out.write("bd77619 minor\n")
+        self.git("add", version.OVERRIDES)
+        self.commit("ci: add the bump overrides (#2)")
+        with self.assertRaisesRegex(ValueError, "bump-overrides.txt:1"):
+            version.history("develop")
+
     def test_pull_request_title_comes_after_the_branch(self):
         self.commit("fix(world): gates [patch] (#2)")
         out = os.path.join(self.tmp.name, "output.txt")

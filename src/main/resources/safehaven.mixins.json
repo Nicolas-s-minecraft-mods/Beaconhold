@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.nicolasgoyon.safehaven.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BeaconBeamMixin",
+    "BeaconBlockEntityAccessor",
+    "BeaconBlockEntityMixin",
+    "BeaconBlockMixin",
+    "BeaconMenuAccessor",
+    "BeaconPowersMixin",
+    "BeaconSoundMixin",
+    "ServerConfigFileMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

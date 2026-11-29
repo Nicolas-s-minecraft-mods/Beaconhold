@@ -5,7 +5,7 @@
 - Write all code, comments, documentation, commit messages, issues and pull requests in English.
 - Use the style of ASD-STE100 (Simplified Technical English): short sentences, active voice, one instruction for each sentence, no semicolons.
 - Documentation and comments describe the current state of the code and of the project. Do not refer to earlier versions, to the origin of a document or to the reason for a change. Put this information in commit messages and pull requests.
-- The mod supports English (`en_us`) and French (`fr_fr`). Each text that the player sees has a key in the two files of `src/main/resources/assets/beaconhold/lang/`. The build fails when a key is missing in one file (`checkTranslations`).
+- The mod supports English (`en_us`) and French (`fr_fr`). Each text that the player sees has a key in the two files of `src/main/resources/assets/safehaven/lang/`. The build fails when a key is missing in one file (`checkTranslations`).
 
 ## Workflow
 
@@ -41,6 +41,7 @@
   - `[major]`: a change that breaks the worlds or the API. 1.2.3 becomes 2.0.0.
 - The version starts from the last release tag (`vX.Y.Z`). The commits after the tag apply their bump in order, the oldest first. A commit with no marker keeps the version. A commit of Dependabot counts as `[patch]`.
 - `python3 scripts/version.py version --rev <commit>` gives the version of a commit.
+- `scripts/bump-overrides.txt` gives a bump for a commit with a wrong marker on `develop`. The bump of the file replaces the marker of the commit title: `patch`, `minor`, `major` or `none`. Each line has the full hash of the commit and the bump. Do not change the history of `develop`.
 - The workflow **Build** has one job for each task. The jobs are: the version, the tests of the scripts, the build (compilation, format and translations), the unit tests and the GameTests.
 - The jobs keep the Gradle downloads in a cache (the dependencies, the Gradle distribution and the NeoForge artifacts). The jobs on `develop` and `main` write the cache. The pull requests read the cache of `develop`. Gradle tries a failed download up to 6 times (also for HTTP 429). See `.github/actions/setup-build/action.yml`.
 - The workflow **Build** gives each build a version. A build of `develop` has the version of the commit with `-dev.<commit>`. A pull request has the version after the merge with `-pr.<number>.<commit>`.

@@ -15,6 +15,10 @@ adds to a squash commit:
 Example from 1.2.3: [patch], [minor], [patch] give 1.2.4, 1.3.0, 1.3.1. A merge commit and a commit with no marker
 keep the version. A commit of Dependabot with no marker counts as [patch].
 
+The file scripts/bump-overrides.txt at the commit gives a bump for some commits. This bump replaces the marker of the
+commit title. Each line has the full hash of a commit and a bump: patch, minor, major or none. A "#" starts a comment.
+Use this file only when the marker of a merged commit is wrong: the history of develop does not change.
+
 --title adds the commit of a pull request after REV. For a pull request in a stack, give --title for each open pull
 request of the stack, from the bottom pull request to this pull request.
 
@@ -37,6 +41,8 @@ MARKER = re.compile(r"\s\[(patch|minor|major)\](?:\s+\(#\d+\))?\s*$")
 TITLE = re.compile(
     r"^(?P<type>" + "|".join(TYPES) + r")(?:\((?P<scope>[a-z0-9][a-z0-9,/-]*)\))?!?: \S.*\S \[(?P<bump>patch|minor|major)\]$")
 DEPENDABOT = "dependabot[bot]"
+OVERRIDES = "scripts/bump-overrides.txt"
+OVERRIDE = re.compile(r"^(?P<sha>[0-9a-f]{40})\s+(?P<bump>patch|minor|major|none)$")
 
 
 @dataclass(frozen=True)
@@ -108,6 +114,24 @@ def base_tag(rev):
     return None if best is None else (best[0], best[1])
 
 
+def overrides(rev):
+    """The bumps of scripts/bump-overrides.txt at the commit: a dict from the commit hash to the bump (or None)."""
+    found = subprocess.run(("git", "show", f"{rev}:{OVERRIDES}"), capture_output=True, text=True)
+    if found.returncode != 0:
+        return {}
+    bumps = {}
+    for number, line in enumerate(found.stdout.splitlines(), start=1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        match = OVERRIDE.match(line)
+        if not match:
+            raise ValueError(f"{OVERRIDES}:{number}: write \"<full commit hash> <patch|minor|major|none>\".")
+        bump = match.group("bump")
+        bumps[match.group("sha")] = None if bump == "none" else bump
+    return bumps
+
+
 def history(rev):
     """The base tag (or None), the base version and the commits after the base tag, oldest first."""
     base = base_tag(rev)
@@ -115,13 +139,14 @@ def history(rev):
     version = base[1] if base else Version(0, 0, 0)
     start = version
     commits = []
+    bumps = overrides(rev)
     log = git("log", "--reverse", "--topo-order", "--no-merges", "--format=%H%x1f%s%x1f%an%x1e", span)
     for record in log.split("\x1e"):
         record = record.strip()
         if not record:
             continue
         sha, title, author = record.split("\x1f")
-        kind = marker(title, author)
+        kind = bumps[sha] if sha in bumps else marker(title, author)
         version = version.bump(kind)
         commits.append(Commit(sha, title, author, kind, version))
     return (base[0] if base else None), start, commits
