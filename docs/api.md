@@ -10,7 +10,7 @@ Each release publishes the jar, the sources jar and the Javadoc jar to GitHub Pa
 repositories {
     maven {
         name = 'SafeHaven'
-        url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/beaconhold')
+        url = uri('https://maven.pkg.github.com/nicolas-s-minecraft-mods/safehaven')
         credentials {
             username = providers.environmentVariable('GITHUB_ACTOR').getOrElse('')
             password = providers.environmentVariable('GITHUB_TOKEN').getOrElse('')
