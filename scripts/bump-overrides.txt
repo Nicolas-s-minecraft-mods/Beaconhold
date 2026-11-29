@@ -1,0 +1,5 @@
+# Bumps that replace the marker of a commit title (see scripts/version.py).
+# Format: <full commit hash> <patch|minor|major|none>
+
+# refactor!: rename the mod to SafeHaven [major] (#69). The owner keeps the releases at 0.x.
+6284bc9bc765e13c82ac3211de950a75cdfaf16f minor
