@@ -35,6 +35,16 @@ class BeaconRecordTest {
     }
 
     @Test
+    void loadGivesTheFunctionIdOfTheModForAnIdOfASavedWorld() {
+        CompoundTag tag = new BeaconRecord(
+                        BlockPos.ZERO, 2, true, ResourceLocation.fromNamespaceAndPath("beaconhold", "loaded_chunks"))
+                .save();
+        assertEquals(
+                ResourceLocation.fromNamespaceAndPath("safehaven", "loaded_chunks"),
+                BeaconRecord.load(tag).function());
+    }
+
+    @Test
     void loadIgnoresATagWithAnInvalidFunction() {
         CompoundTag tag = new BeaconRecord(
                         BlockPos.ZERO, 1, false, ResourceLocation.fromNamespaceAndPath("safehaven", "a"))

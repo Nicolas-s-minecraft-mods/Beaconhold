@@ -125,7 +125,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
   - amethyst shard,
   - prismarine crystals,
   - nether quartz.
-- A data pack can change the tag.
+- A data pack can change the tag. The tag also contains the items of the tag `#beaconhold:beacon_consumables`, when a data pack has this tag.
 - The player puts one stack of the consumable in the slot of the function screen. The slot accepts one stack of one item.
 - A hopper, or a pipe of another mod, puts the consumable into the stock from all the sides of the beacon. It uses the item capability of the beacon. It puts items only into an empty stock or a stock of the same item, up to one stack. A hopper or a pipe cannot take items out of the stock.
 - The server option `cost.ticksPerItem` gives the number of ticks for each item. The default value is 3,750 ticks, so one stack of 64 items lasts 10 game days.
@@ -150,6 +150,18 @@ The mod has the API for other mods, the area of a beacon and the command for the
 - Each dimension keeps a spatial index of the areas of the active beacons, in memory. The index puts each area in the cells of a grid of 64 blocks. A query reads only the areas of the cell of the position. A change of a record updates the index at once. A change of the radii makes the index again at the next query.
 - The game does not save the pyramid level and the beam. After a load of its chunk, a beacon scans its beam again, then calculates its pyramid level at the next update. Until then, an active beacon keeps its saved state and uses no consumable. A change of the function applies at once.
 - When a loaded chunk has no beacon at the position of an entry, the server removes the entry.
+
+### Ids of the namespace `beaconhold`
+
+Some worlds save the data of the mod with the namespace `beaconhold`. The mod reads these ids as the ids of the mod (class `LegacyIds`):
+
+- The registries of the attachments, of the menus and of the beacon functions have an alias `beaconhold:<path>` for each entry `safehaven:<path>`.
+- The beacons read a function id `beaconhold:<path>` as `safehaven:<path>`, in their attachments and in the saved list of the beacons.
+- When a dimension has no saved list `safehaven_beacons` or `safehaven_loaded_chunks`, the lists `beaconhold_beacons` and `beaconhold_loaded_chunks` give the data. The dimension then saves the data with the new name.
+- When the config file `safehaven-server.toml` or `safehaven-client.toml` does not exist, the mod copies `beaconhold-server.toml` or `beaconhold-client.toml` of the same folder. The folders are `config`, `defaultconfigs` and the folder `serverconfig` of the world.
+- The command `/beaconhold` is an alias of `/safehaven`.
+- The item tag `safehaven:beacon_consumables` contains the tag `#beaconhold:beacon_consumables` of a data pack, when the tag exists.
+- NeoForge removes the chunk tickets of the controller `beaconhold:beacon`. When the server starts, the beacons with the function "loaded chunks" get their tickets again from the saved list of the chunks.
 
 ## API
 

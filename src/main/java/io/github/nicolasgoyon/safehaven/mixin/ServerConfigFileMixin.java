@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * server loads the server configs.
  */
 // Mixin calls this method.
-@SuppressWarnings("UnusedMethod")
+@SuppressWarnings({"UnusedMethod", "UnusedVariable"})
 @Mixin(MinecraftServer.class)
 public abstract class ServerConfigFileMixin {
     private static final LevelResource SERVER_CONFIG = new LevelResource("serverconfig");
