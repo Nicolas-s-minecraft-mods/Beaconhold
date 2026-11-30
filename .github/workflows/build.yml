@@ -50,7 +50,8 @@ jobs:
           if [ "$EVENT" = pull_request ] && [ "$BASE_REF" = main ]; then
             version="$(python3 scripts/version.py version --rev "$HEAD_SHA")-pr.${NUMBER}.${short}"
           elif [ "$EVENT" = pull_request ]; then
-            base=$(python3 scripts/version.py version --rev "$BASE_SHA" --title "$TITLE" --author "$AUTHOR")
+            base=$(python3 scripts/version.py version --rev "$BASE_SHA" --title "$TITLE" --number "$NUMBER" \
+              --overrides "$HEAD_SHA" --author "$AUTHOR")
             version="${base}-pr.${NUMBER}.${short}"
           elif [ "$GITHUB_REF" = refs/heads/main ]; then
             version=$(python3 scripts/version.py version --rev HEAD)
