@@ -42,7 +42,8 @@ jobs:
         run: python3 scripts/version.py check-title -- "$TITLE"
 
       # In a stack, the open pull requests below this pull request go into develop before it: their titles come
-      # before its title.
+      # before its title. scripts/bump-overrides.txt comes from the merge commit of this pull request (HEAD), and a
+      # line "#N" applies to the pull request N.
       - name: Show the version after the merge
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +65,7 @@ jobs:
                 break
               fi
               if [ "$merged" = false ]; then
-                titles+=(--title "$title")
+                titles+=(--title "$title" --number "$number")
               fi
             done < <(gh api "repos/${REPO}/stacks/${stack}" \
               --jq '.pull_requests[] | [.number, (.merged_at != null), .title] | @tsv')
@@ -72,9 +73,10 @@ jobs:
             echo "::warning::This pull request targets ${BASE_REF} and is not in a stack." \
               "Its merge goes into ${BASE_REF}, not into develop."
           fi
-          titles+=(--title "$TITLE")
+          titles+=(--title "$TITLE" --number "$NUMBER")
           now=$(python3 scripts/version.py version --rev origin/develop)
-          after=$(python3 scripts/version.py version --rev origin/develop "${titles[@]}" --author "$AUTHOR")
+          after=$(python3 scripts/version.py version --rev origin/develop "${titles[@]}" --overrides HEAD \
+            --author "$AUTHOR")
           {
             echo "### Version"
             echo
