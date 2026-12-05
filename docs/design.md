@@ -209,7 +209,10 @@ The API is for other mods. [api.md](api.md) gives the dependency and examples. F
 - A dome behind the far plane of the projection does not show. Thus the client moves such a hemisphere toward the camera and makes it smaller by the same factor. The hemisphere keeps its angular size.
 - The default color of the dome is a light cyan (`#9EE8FF`). Client options set the color and the maximum opacity of the veil and of the ring. The default maximum opacities are 12 % for the veil and 50 % for the ring. An opacity of 0 hides the veil or the ring.
 - Each function of the mod shows its area. A function of another mod can show no area (see [api.md](api.md)).
-- The server sends to each player only the areas near the player. The edge of such an area is at 320 blocks or less from the player (horizontal distance). This distance is the distance of the dome (256 blocks) and a margin of 64 blocks for the movement of the player.
+- The server sends to each player only the areas near the player. The edge of such an area is at 576 blocks or less from the player (horizontal distance). This distance is the server option `dome.farDistance` (default 512 blocks, from 256 to 2048) and a margin of 64 blocks for the movement of the player.
+- The client draws the domes from this list, not from the block entities. Thus the hemisphere of a far beacon shows out of the render distance of the client, when its chunk is not loaded on the client.
+- A beacon with a function keeps its record when its chunk is not loaded on the server. Thus its dome stays in the list. A beacon with no function is in the list only when its chunk is loaded on the server.
+- The client option `dome.farDistance` (default 512 blocks) limits the distance of the hemisphere on the client. The hemisphere fades out smoothly in the last 15 % of this distance.
 - Each second, and at the end of a tick in which an area starts or stops, the server calculates the areas near each player. It sends the list to a player only when the list changes.
 - A player also gets the areas when the player joins the server, enters a dimension or respawns.
 - The client option `dome.enabled` turns the dome off.
@@ -242,6 +245,8 @@ A change of the server options applies at once to the active beacons. The server
 | `dome.veilOpacity`, `dome.ringOpacity` | client | 12, 50 (percent) | #33 |
 | `dome.domeOpacity`, `dome.rimBrightness` | client | 3, 85 (percent) | #84 |
 | `dome.fadeStart`, `dome.fadeEnd` | client | 24, 128 (blocks from the edge) | #84 |
+| `dome.farDistance` | server | 512 (blocks from the edge) | #85 |
+| `dome.farDistance` | client | 512 (blocks from the edge) | #85 |
 | `warnings.lowStock` | client | on | #30 |
 
 ## Open questions

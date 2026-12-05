@@ -6,6 +6,7 @@ import io.github.nicolasgoyon.safehaven.beacon.BeaconPower;
 import io.github.nicolasgoyon.safehaven.beacon.BeaconTracker;
 import io.github.nicolasgoyon.safehaven.config.SafeHavenConfig;
 import io.github.nicolasgoyon.safehaven.config.ServerOptionChanges;
+import io.github.nicolasgoyon.safehaven.cost.CostRules;
 import io.github.nicolasgoyon.safehaven.function.ModFunctions;
 import io.github.nicolasgoyon.safehaven.network.AreaSync;
 import io.github.nicolasgoyon.safehaven.network.AreaSyncPayload;
@@ -25,6 +26,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class DomeGameTests {
     private static final int TIMEOUT = 300;
+
+    /** The time limit of the test of the far list: the stock of one item lasts some periods of updates. */
+    private static final int FAR_TIMEOUT = 600;
 
     private DomeGameTests() {
     }
@@ -142,7 +146,7 @@ public final class DomeGameTests {
         AreaSyncPayload.Area area = new AreaSyncPayload.Area(beacon, 20);
         double x = beacon.getX() + 0.5;
         double z = beacon.getZ() + 0.5;
-        double limit = 20 + AreaVisibility.SEND_DISTANCE;
+        double limit = 20 + AreaVisibility.sendDistance(SafeHavenConfig.SERVER.farDistance());
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(hasArea(level, beacon, 20), "The beacon must be active"))
                 .thenExecute(() -> {
@@ -153,6 +157,33 @@ public final class DomeGameTests {
                             AreaSync.areasNear(level, x + limit + 1, z).contains(area), "A player out of the limit");
                     helper.assertFalse(
                             AreaSync.areasNear(level, x, z - limit - 1).contains(area), "A player out of the limit");
+                    BeaconTestSupport.removeBeacon(helper);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A player at 300 blocks, out of the render distance of most clients, gets the area of an active beacon. The area
+     * leaves the list of the player when the stock of the beacon ends.
+     */
+    @GameTest(template = "beacon", timeoutTicks = FAR_TIMEOUT, batch = "safehaven_dome_far")
+    public static void farPlayerGetsTheAreaUntilTheStockEnds(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SafeHavenConfig.SERVER.setTicksPerItem(CostRules.MIN_TICKS_PER_ITEM);
+        BlockPos beacon = BeaconTestSupport.buildBeaconWithNoStock(helper, 1);
+        BeaconTestSupport.setStock(helper, new ItemStack(Items.AMETHYST_SHARD, 1));
+        SafeHavenApi.setFunction(level, beacon, ModFunctions.NO_HOSTILE_SPAWNS.getKey());
+        AreaSyncPayload.Area area = new AreaSyncPayload.Area(beacon, 20);
+        double farX = beacon.getX() + 0.5 + 300;
+        double z = beacon.getZ() + 0.5;
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        AreaSync.areasNear(level, farX, z).contains(area), "A player at 300 blocks gets the area"))
+                .thenWaitUntil(() -> helper.assertFalse(
+                        AreaSync.areasNear(level, farX, z).contains(area), "The area leaves the list with no stock"))
+                .thenExecute(() -> {
+                    SafeHavenConfig.SERVER.setTicksPerItem(CostRules.DEFAULT_TICKS_PER_ITEM);
+                    helper.assertFalse(hasAnyArea(level, beacon), "A beacon with no stock has no dome");
                     BeaconTestSupport.removeBeacon(helper);
                 })
                 .thenSucceed();

@@ -20,10 +20,10 @@ A beacon keeps its vanilla powers and can have one function of the mod at a time
 - **Stronger vanilla powers**: each vanilla power of a beacon that is on gets one more level. For example, Speed I becomes Speed II.
 - **No hostile spawns**: no hostile mob spawns in the area. An option also stops the monster spawners and the trial spawners. Patrols, raids and the spawns that a player starts are not stopped.
 - **Loaded chunks**: the beacon keeps the chunks of its area loaded. The server has a limit for all the beacons (512 chunks) and a limit for each player (256 chunks). Under a limit, the beacon that started first has priority. An operator can change the limit of the server with the command `/safehaven chunks limit <chunks>`.
-- **Energy dome**: a beacon that is on shows its area as a light energy dome. Near the beacon, a faint vertical veil, a ring of light on the ground and particles show the edge. From far, a hemisphere with a bright rim shows the area as an arc of light in the sky.
+- **Energy dome**: a beacon that is on shows its area as a light energy dome. Near the beacon, a faint vertical veil, a ring of light on the ground and particles show the edge. From far, a hemisphere with a bright rim shows the area as an arc of light in the sky, also out of the render distance.
 - **Low stock**: with less than one game day of stock, the beacon warns the players in its area.
 
-The radii, the limits, the level bonus and the cost are server options. The client options set the dome and the warning. The game is in English and in French.
+The radii, the limits, the level bonus, the cost and the distance of the far domes are server options. The client options set the dome and the warning. The game is in English and in French.
 
 The full rules are in [docs/design.md](docs/design.md).
 

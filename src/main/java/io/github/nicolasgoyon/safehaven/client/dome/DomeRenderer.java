@@ -152,7 +152,7 @@ public final class DomeRenderer {
             double toCenter = DomeGeometry.horizontalDistance(
                     camera.x, camera.z, area.center().getX() + 0.5, area.center().getZ() + 0.5);
             double edgeDistance = toCenter - DomeGeometry.edgeRadius(area.radius());
-            boolean visible = DomeShell.fade(edgeDistance, style.fadeStart(), style.fadeEnd()) > 0.0;
+            boolean visible = DomeShell.fade(edgeDistance, style.fadeStart(), style.fadeEnd(), style.farDistance()) > 0.0;
             shellDistances[i] = visible ? toCenter : Double.MAX_VALUE;
         }
         int selected = DomeShell.selectNearest(shellDistances, count, SELECTED, SELECTED_DISTANCES);
@@ -174,7 +174,7 @@ public final class DomeRenderer {
         double centerZ = area.center().getZ() + 0.5;
         double radius = DomeGeometry.edgeRadius(area.radius());
         double toCenter = DomeGeometry.horizontalDistance(camera.x, camera.z, centerX, centerZ);
-        double fade = DomeShell.fade(toCenter - radius, style.fadeStart(), style.fadeEnd());
+        double fade = DomeShell.fade(toCenter - radius, style.fadeStart(), style.fadeEnd(), style.farDistance());
         double horizontal = toCenter + radius;
         double vertical = Math.abs(centerY - camera.y) + radius;
         double scale = DomeShell.farScale(Math.sqrt(horizontal * horizontal + vertical * vertical), farPlane);
@@ -242,6 +242,7 @@ public final class DomeRenderer {
      * @param rimBrightness the opacity of the rim of the hemisphere dome, in percent
      * @param fadeStart the distance from the edge where the hemisphere dome starts to fade in
      * @param fadeEnd the distance from the edge where the hemisphere dome has its full light
+     * @param farDistance the maximum distance from the edge where the client shows the hemisphere dome
      */
     private record Style(
             int veilRgb,
@@ -251,7 +252,8 @@ public final class DomeRenderer {
             int domeOpacity,
             int rimBrightness,
             int fadeStart,
-            int fadeEnd) {
+            int fadeEnd,
+            int farDistance) {
         static Style fromOptions() {
             SafeHavenConfig.Client options = SafeHavenConfig.CLIENT;
             return new Style(
@@ -262,7 +264,8 @@ public final class DomeRenderer {
                     options.domeOpacity(),
                     options.rimBrightness(),
                     options.fadeStart(),
-                    options.fadeEnd());
+                    options.fadeEnd(),
+                    options.farDistance());
         }
     }
 

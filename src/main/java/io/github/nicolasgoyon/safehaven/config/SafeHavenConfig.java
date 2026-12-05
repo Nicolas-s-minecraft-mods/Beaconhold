@@ -5,6 +5,7 @@ import io.github.nicolasgoyon.safehaven.client.dome.DomeColors;
 import io.github.nicolasgoyon.safehaven.client.dome.DomeShell;
 import io.github.nicolasgoyon.safehaven.cost.CostRules;
 import io.github.nicolasgoyon.safehaven.function.ChunkRules;
+import io.github.nicolasgoyon.safehaven.network.AreaVisibility;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -65,6 +66,9 @@ public final class SafeHavenConfig {
 
         /** True if a beacon needs the consumable to be on. */
         private final ModConfigSpec.BooleanValue consumableRequired;
+
+        /** The distance in blocks from the edge of an area where the server sends the area to a player. */
+        private final ModConfigSpec.IntValue farDistance;
 
         Server(ModConfigSpec.Builder builder) {
             builder.comment("The area of a beacon: a vertical cylinder around the beacon. The functions and the vanilla "
@@ -133,6 +137,38 @@ public final class SafeHavenConfig {
                             CostRules.MIN_TICKS_PER_ITEM,
                             CostRules.MAX_TICKS_PER_ITEM);
             builder.pop();
+
+            builder.comment("The energy dome: the visual of the area of an active beacon.")
+                    .translation(key("dome"))
+                    .push("dome");
+            farDistance = builder.comment("The maximum horizontal distance in blocks between a player and the edge "
+                            + "of an area. The server sends the areas in this distance to the player, so that the "
+                            + "client shows their domes from far.")
+                    .translation(key("farDistance"))
+                    .defineInRange(
+                            "farDistance",
+                            AreaVisibility.DEFAULT_FAR_DISTANCE,
+                            AreaVisibility.MIN_FAR_DISTANCE,
+                            AreaVisibility.MAX_FAR_DISTANCE);
+            builder.pop();
+        }
+
+        /**
+         * Gives the distance from the edge of an area where the server sends the area to a player.
+         *
+         * @return the value of the option {@code dome.farDistance}, in blocks
+         */
+        public int farDistance() {
+            return farDistance.getAsInt();
+        }
+
+        /**
+         * Sets the option {@code dome.farDistance}. The GameTests use this method.
+         *
+         * @param value the new value
+         */
+        public void setFarDistance(int value) {
+            farDistance.set(value);
         }
 
         /**
@@ -327,6 +363,9 @@ public final class SafeHavenConfig {
         /** The distance from the edge where the hemisphere dome has its full light, in blocks. */
         private final ModConfigSpec.IntValue fadeEnd;
 
+        /** The maximum distance from the edge of an area where the client shows the hemisphere dome, in blocks. */
+        private final ModConfigSpec.IntValue clientFarDistance;
+
         /** True if the client warns the player when the stock of a beacon is low. */
         private final ModConfigSpec.BooleanValue lowStockWarning;
 
@@ -365,6 +404,12 @@ public final class SafeHavenConfig {
                             + "hemisphere dome has its full light. A value less than fadeStart gives no fade.")
                     .translation(key("fadeEnd"))
                     .defineInRange("fadeEnd", DomeShell.DEFAULT_FADE_END, 0, 1024);
+            clientFarDistance = builder.comment("The maximum horizontal distance in blocks from the edge of an area "
+                            + "where the client shows the hemisphere dome. The server option dome.farDistance also "
+                            + "limits this distance.")
+                    .translation(key("clientFarDistance"))
+                    .defineInRange(
+                            "farDistance", AreaVisibility.DEFAULT_FAR_DISTANCE, 0, AreaVisibility.MAX_FAR_DISTANCE);
             builder.pop();
 
             builder.comment("The warnings of the beacons.").translation(key("warnings")).push("warnings");
@@ -445,6 +490,15 @@ public final class SafeHavenConfig {
          */
         public int fadeEnd() {
             return Math.max(fadeStart.getAsInt(), fadeEnd.getAsInt());
+        }
+
+        /**
+         * Gives the maximum distance from the edge of an area where the client shows the hemisphere dome.
+         *
+         * @return the value of the client option {@code dome.farDistance}, in blocks
+         */
+        public int farDistance() {
+            return clientFarDistance.getAsInt();
         }
 
         /**
