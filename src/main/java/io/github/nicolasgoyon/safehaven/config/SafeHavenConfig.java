@@ -2,8 +2,10 @@ package io.github.nicolasgoyon.safehaven.config;
 
 import io.github.nicolasgoyon.safehaven.beacon.PowerRules;
 import io.github.nicolasgoyon.safehaven.client.dome.DomeColors;
+import io.github.nicolasgoyon.safehaven.client.dome.DomeShell;
 import io.github.nicolasgoyon.safehaven.cost.CostRules;
 import io.github.nicolasgoyon.safehaven.function.ChunkRules;
+import io.github.nicolasgoyon.safehaven.network.AreaVisibility;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -64,6 +66,9 @@ public final class SafeHavenConfig {
 
         /** True if a beacon needs the consumable to be on. */
         private final ModConfigSpec.BooleanValue consumableRequired;
+
+        /** The distance in blocks from the edge of an area where the server sends the area to a player. */
+        private final ModConfigSpec.IntValue farDistance;
 
         Server(ModConfigSpec.Builder builder) {
             builder.comment("The area of a beacon: a vertical cylinder around the beacon. The functions and the vanilla "
@@ -132,6 +137,38 @@ public final class SafeHavenConfig {
                             CostRules.MIN_TICKS_PER_ITEM,
                             CostRules.MAX_TICKS_PER_ITEM);
             builder.pop();
+
+            builder.comment("The energy dome: the visual of the area of an active beacon.")
+                    .translation(key("dome"))
+                    .push("dome");
+            farDistance = builder.comment("The maximum horizontal distance in blocks between a player and the edge "
+                            + "of an area. The server sends the areas in this distance to the player, so that the "
+                            + "client shows their domes from far.")
+                    .translation(key("farDistance"))
+                    .defineInRange(
+                            "farDistance",
+                            AreaVisibility.DEFAULT_FAR_DISTANCE,
+                            AreaVisibility.MIN_FAR_DISTANCE,
+                            AreaVisibility.MAX_FAR_DISTANCE);
+            builder.pop();
+        }
+
+        /**
+         * Gives the distance from the edge of an area where the server sends the area to a player.
+         *
+         * @return the value of the option {@code dome.farDistance}, in blocks
+         */
+        public int farDistance() {
+            return farDistance.getAsInt();
+        }
+
+        /**
+         * Sets the option {@code dome.farDistance}. The GameTests use this method.
+         *
+         * @param value the new value
+         */
+        public void setFarDistance(int value) {
+            farDistance.set(value);
         }
 
         /**
@@ -314,6 +351,21 @@ public final class SafeHavenConfig {
         /** The maximum opacity of the ring, in percent. */
         private final ModConfigSpec.IntValue ringOpacity;
 
+        /** The opacity of the surface of the hemisphere dome, in percent. */
+        private final ModConfigSpec.IntValue domeOpacity;
+
+        /** The opacity of the rim of the hemisphere dome, in percent. */
+        private final ModConfigSpec.IntValue rimBrightness;
+
+        /** The distance from the edge where the hemisphere dome starts to fade in, in blocks. */
+        private final ModConfigSpec.IntValue fadeStart;
+
+        /** The distance from the edge where the hemisphere dome has its full light, in blocks. */
+        private final ModConfigSpec.IntValue fadeEnd;
+
+        /** The maximum distance from the edge of an area where the client shows the hemisphere dome, in blocks. */
+        private final ModConfigSpec.IntValue clientFarDistance;
+
         /** True if the client warns the player when the stock of a beacon is low. */
         private final ModConfigSpec.BooleanValue lowStockWarning;
 
@@ -336,6 +388,28 @@ public final class SafeHavenConfig {
             ringOpacity = builder.comment("The maximum opacity of the ring, in percent. 0: no ring.")
                     .translation(key("ringOpacity"))
                     .defineInRange("ringOpacity", DomeColors.DEFAULT_RING_OPACITY, 0, 100);
+            domeOpacity = builder.comment("The opacity of the surface of the hemisphere dome (the view from far), in "
+                            + "percent. The dome uses the color of the veil.")
+                    .translation(key("domeOpacity"))
+                    .defineInRange("domeOpacity", DomeShell.DEFAULT_SURFACE_OPACITY, 0, 100);
+            rimBrightness = builder.comment("The opacity of the bright rim of the hemisphere dome, in percent. "
+                            + "0: no rim.")
+                    .translation(key("rimBrightness"))
+                    .defineInRange("rimBrightness", DomeShell.DEFAULT_RIM_BRIGHTNESS, 0, 100);
+            fadeStart = builder.comment("The horizontal distance in blocks from the edge of the area where the "
+                            + "hemisphere dome starts to show. Nearer, the client shows only the veil and the ring.")
+                    .translation(key("fadeStart"))
+                    .defineInRange("fadeStart", DomeShell.DEFAULT_FADE_START, 0, 1024);
+            fadeEnd = builder.comment("The horizontal distance in blocks from the edge of the area where the "
+                            + "hemisphere dome has its full light. A value less than fadeStart gives no fade.")
+                    .translation(key("fadeEnd"))
+                    .defineInRange("fadeEnd", DomeShell.DEFAULT_FADE_END, 0, 1024);
+            clientFarDistance = builder.comment("The maximum horizontal distance in blocks from the edge of an area "
+                            + "where the client shows the hemisphere dome. The server option dome.farDistance also "
+                            + "limits this distance.")
+                    .translation(key("clientFarDistance"))
+                    .defineInRange(
+                            "farDistance", AreaVisibility.DEFAULT_FAR_DISTANCE, 0, AreaVisibility.MAX_FAR_DISTANCE);
             builder.pop();
 
             builder.comment("The warnings of the beacons.").translation(key("warnings")).push("warnings");
@@ -380,6 +454,51 @@ public final class SafeHavenConfig {
          */
         public int ringOpacity() {
             return ringOpacity.getAsInt();
+        }
+
+        /**
+         * Gives the opacity of the surface of the hemisphere dome.
+         *
+         * @return the value of the option {@code dome.domeOpacity}, in percent
+         */
+        public int domeOpacity() {
+            return domeOpacity.getAsInt();
+        }
+
+        /**
+         * Gives the opacity of the rim of the hemisphere dome.
+         *
+         * @return the value of the option {@code dome.rimBrightness}, in percent
+         */
+        public int rimBrightness() {
+            return rimBrightness.getAsInt();
+        }
+
+        /**
+         * Gives the distance from the edge where the hemisphere dome starts to fade in.
+         *
+         * @return the value of the option {@code dome.fadeStart}, in blocks
+         */
+        public int fadeStart() {
+            return fadeStart.getAsInt();
+        }
+
+        /**
+         * Gives the distance from the edge where the hemisphere dome has its full light.
+         *
+         * @return the larger value of the options {@code dome.fadeEnd} and {@code dome.fadeStart}, in blocks
+         */
+        public int fadeEnd() {
+            return Math.max(fadeStart.getAsInt(), fadeEnd.getAsInt());
+        }
+
+        /**
+         * Gives the maximum distance from the edge of an area where the client shows the hemisphere dome.
+         *
+         * @return the value of the client option {@code dome.farDistance}, in blocks
+         */
+        public int farDistance() {
+            return clientFarDistance.getAsInt();
         }
 
         /**

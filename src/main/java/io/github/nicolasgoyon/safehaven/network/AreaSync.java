@@ -28,7 +28,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Sends the areas of the active beacons to the players, so that the clients show the energy domes.
  *
- * <p>The server sends to each player only the areas whose edge is near the player (see {@link AreaVisibility}). Each
+ * <p>The server sends to each player only the areas whose edge is near the player (see {@link AreaVisibility}). The
+ * server option {@code dome.farDistance} gives this distance. Each
  * {@link AreaVisibility#CHECK_INTERVAL} ticks, the server calculates the areas near each player of the dimension. It
  * also calculates them at the end of a tick with a change of an area. It sends the list only when the list changes. A
  * player also gets the areas when the player joins, enters a dimension or respawns.
@@ -147,13 +148,6 @@ public final class AreaSync {
     }
 
     private static List<AreaSyncPayload.Area> near(List<AreaSyncPayload.Area> areas, double x, double z) {
-        List<AreaSyncPayload.Area> result = new ArrayList<>();
-        for (AreaSyncPayload.Area area : areas) {
-            if (result.size() < AreaSyncPayload.MAX_AREAS
-                    && AreaVisibility.isNear(area.center().getX(), area.center().getZ(), area.radius(), x, z)) {
-                result.add(area);
-            }
-        }
-        return List.copyOf(result);
+        return AreaVisibility.select(areas, x, z, SafeHavenConfig.SERVER.farDistance());
     }
 }
