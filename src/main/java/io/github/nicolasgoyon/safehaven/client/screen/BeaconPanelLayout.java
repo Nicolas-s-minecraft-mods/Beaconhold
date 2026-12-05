@@ -10,6 +10,8 @@ import io.github.nicolasgoyon.safehaven.menu.BeaconMenuFunctions;
  *
  * <ul>
  *   <li>the columns 0 to 221 of the texture: the vanilla panel up to the right edge of "Secondary Power";
+ *   <li>the divider between "Primary Power" and "Secondary Power" (columns {@link #DIVIDER_U} and the next column),
+ *       on the right edge of "Secondary Power": it is the divider between "Secondary Power" and "Function";
  *   <li>the column {@link #FILL_U} of the texture, stretched to {@link #SECTION_WIDTH} columns: the dark section
  *       "Function" and the grey area under it;
  *   <li>the columns 220 to 229 of the texture: the right edge of the dark area and of the panel.
@@ -36,6 +38,15 @@ public final class BeaconPanelLayout {
 
     /** The number of columns of the right edge. */
     public static final int RIGHT_PART_WIDTH = VANILLA_WIDTH - RIGHT_PART_U;
+
+    /** The first column of the vanilla divider between "Primary Power" and "Secondary Power" in the texture. */
+    public static final int DIVIDER_U = 115;
+
+    /** The width of the divider. */
+    public static final int DIVIDER_WIDTH = 2;
+
+    /** The height of the divider: the top edge of the panel and the full height of the dark area. */
+    public static final int DIVIDER_HEIGHT = 101;
 
     /** The column of the texture that the screen stretches for the section "Function". */
     public static final int FILL_U = 210;

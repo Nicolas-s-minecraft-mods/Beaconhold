@@ -198,6 +198,14 @@ public final class SafeHavenBeaconScreen extends BeaconScreen {
         graphics.blit(TEXTURE, left, top, 0, 0, BeaconPanelLayout.LEFT_PART_WIDTH, HEIGHT);
         graphics.blit(
                 TEXTURE,
+                sectionX - BeaconPanelLayout.DIVIDER_WIDTH,
+                top,
+                BeaconPanelLayout.DIVIDER_U,
+                0,
+                BeaconPanelLayout.DIVIDER_WIDTH,
+                BeaconPanelLayout.DIVIDER_HEIGHT);
+        graphics.blit(
+                TEXTURE,
                 sectionX,
                 top,
                 BeaconPanelLayout.SECTION_WIDTH,
