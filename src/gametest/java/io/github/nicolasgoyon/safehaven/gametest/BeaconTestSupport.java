@@ -4,6 +4,8 @@ import io.github.nicolasgoyon.safehaven.api.SafeHavenApi;
 import io.github.nicolasgoyon.safehaven.cost.BeaconStock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -53,6 +55,17 @@ final class BeaconTestSupport {
      */
     static BeaconBlockEntity beaconEntity(GameTestHelper helper) {
         return helper.getBlockEntity(BEACON);
+    }
+
+    /**
+     * Makes the beacon menu of the beacon for a player, as the server does when the player opens the beacon.
+     *
+     * @param helper the helper of the test
+     * @param player the player
+     * @return the beacon menu
+     */
+    static BeaconMenu openMenu(GameTestHelper helper, Player player) {
+        return (BeaconMenu) beaconEntity(helper).createMenu(0, player.getInventory(), player);
     }
 
     /**

@@ -7,10 +7,9 @@ import io.github.nicolasgoyon.safehaven.config.SafeHavenConfig;
 import io.github.nicolasgoyon.safehaven.function.ChunkRules;
 import io.github.nicolasgoyon.safehaven.function.LoadedChunks;
 import io.github.nicolasgoyon.safehaven.function.ModFunctions;
-import io.github.nicolasgoyon.safehaven.menu.BeaconFunctionMenu;
+import io.github.nicolasgoyon.safehaven.menu.BeaconMenuFunctions;
 import io.github.nicolasgoyon.safehaven.menu.FunctionButtons;
 import io.github.nicolasgoyon.safehaven.menu.FunctionList;
-import io.github.nicolasgoyon.safehaven.menu.ModMenus;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -19,14 +18,17 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.BeaconMenu;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** In-game tests of the function screen of a beacon: the selection of one function, the state and the cost. */
+/**
+ * In-game tests of the part of the mod in the vanilla beacon menu: the selection of one function, the state and the
+ * cost.
+ */
 @GameTestHolder(SafeHaven.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class FunctionScreenGameTests {
@@ -52,7 +54,8 @@ public final class FunctionScreenGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, player.getInventory(), level, beacon, 3750);
+        BeaconMenu beaconMenu = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenuFunctions menu = BeaconMenuFunctions.of(beaconMenu);
         SafeHavenConfig.Server config = SafeHavenConfig.SERVER;
         int before = config.maxLoadedChunks();
         int area = ChunkRules.areaChunks(beacon.getX(), beacon.getZ(), config.radius(1)).size();
@@ -83,10 +86,11 @@ public final class FunctionScreenGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, player.getInventory(), level, beacon, 3750);
+        BeaconMenu beaconMenu = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenuFunctions menu = BeaconMenuFunctions.of(beaconMenu);
         helper.assertTrue(menu.functionIndex() == -1, "No function at the start");
 
-        helper.assertTrue(menu.clickMenuButton(player, buttonOf(ModFunctions.NO_HOSTILE_SPAWNS.getKey())), "Click");
+        helper.assertTrue(beaconMenu.clickMenuButton(player, buttonOf(ModFunctions.NO_HOSTILE_SPAWNS.getKey())), "Click");
         helper.assertTrue(
                 SafeHavenApi.getFunction(level, beacon).equals(Optional.of(ModFunctions.NO_HOSTILE_SPAWNS.getKey())),
                 "The click selects the function");
@@ -94,15 +98,16 @@ public final class FunctionScreenGameTests {
                 menu.functionIndex() == FunctionList.sorted().indexOf(ModFunctions.NO_HOSTILE_SPAWNS.getKey()),
                 "The menu shows the function");
 
-        menu.clickMenuButton(player, buttonOf(ModFunctions.LOADED_CHUNKS.getKey()));
+        beaconMenu.clickMenuButton(player, buttonOf(ModFunctions.LOADED_CHUNKS.getKey()));
         helper.assertTrue(
                 SafeHavenApi.getFunction(level, beacon).equals(Optional.of(ModFunctions.LOADED_CHUNKS.getKey())),
                 "A new selection replaces the function");
 
-        menu.clickMenuButton(player, FunctionButtons.NONE);
+        beaconMenu.clickMenuButton(player, FunctionButtons.NONE);
         helper.assertTrue(SafeHavenApi.getFunction(level, beacon).isEmpty(), "The button none removes the function");
         helper.assertTrue(menu.functionIndex() == -1, "The menu shows no function");
-        helper.assertTrue(menu.ticksPerItem() == 3750, "The menu gives the cost");
+        helper.assertTrue(
+                menu.ticksPerItem() == SafeHavenConfig.SERVER.ticksPerItem(), "The menu gives the cost");
         BeaconTestSupport.removeBeacon(helper);
         helper.succeed();
     }
@@ -114,13 +119,17 @@ public final class FunctionScreenGameTests {
         BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
         SafeHavenApi.setFunction(level, beacon, ModFunctions.NO_HOSTILE_SPAWNS.getKey());
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, player.getInventory(), level, beacon, 3750);
+        BeaconMenu beaconMenu = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenuFunctions menu = BeaconMenuFunctions.of(beaconMenu);
         int outside = FunctionButtons.buttonOf(FunctionList.sorted().size());
-        helper.assertFalse(menu.clickMenuButton(player, outside), "The server refuses the button");
-        helper.assertFalse(menu.clickMenuButton(player, -5), "The server refuses a negative button");
+        helper.assertFalse(beaconMenu.clickMenuButton(player, outside), "The server refuses the button");
+        helper.assertFalse(beaconMenu.clickMenuButton(player, -5), "The server refuses a negative button");
         helper.assertTrue(
                 SafeHavenApi.getFunction(level, beacon).equals(Optional.of(ModFunctions.NO_HOSTILE_SPAWNS.getKey())),
                 "The beacon keeps its function");
+        helper.assertTrue(
+                menu.functionIndex() == FunctionList.sorted().indexOf(ModFunctions.NO_HOSTILE_SPAWNS.getKey()),
+                "The menu shows the function");
         BeaconTestSupport.removeBeacon(helper);
         helper.succeed();
     }
@@ -128,11 +137,11 @@ public final class FunctionScreenGameTests {
     /** The menu shows the state of the function: active with a pyramid and a free beam, not active with no pyramid. */
     @GameTest(template = "beacon", timeoutTicks = TIMEOUT, batch = "safehaven_screen_state")
     public static void menuShowsTheState(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
+        BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, player.getInventory(), level, beacon, 3750);
-        menu.clickMenuButton(player, buttonOf(TestFunctions.TEST));
+        BeaconMenu beaconMenu = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenuFunctions menu = BeaconMenuFunctions.of(beaconMenu);
+        beaconMenu.clickMenuButton(player, buttonOf(TestFunctions.TEST));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(menu.isActive(), "The function must be active"))
                 .thenExecute(() -> helper.setBlock(BeaconTestSupport.BEACON.above(), Blocks.STONE))
@@ -144,10 +153,9 @@ public final class FunctionScreenGameTests {
     /** The menu closes when the beacon is removed or when the player is far. */
     @GameTest(template = "beacon", batch = "safehaven_screen_valid")
     public static void menuNeedsTheBeaconNear(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
         BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
         Player near = playerAt(helper, BeaconTestSupport.BEACON.east(2));
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, near.getInventory(), level, beacon, 3750);
+        BeaconMenu menu = BeaconTestSupport.openMenu(helper, near);
         helper.assertTrue(menu.stillValid(near), "A player near the beacon");
         Player far = playerAt(helper, BeaconTestSupport.BEACON.east(2));
         far.setPos(beacon.getX() + 20.5, beacon.getY(), beacon.getZ() + 0.5);
@@ -157,17 +165,33 @@ public final class FunctionScreenGameTests {
         helper.succeed();
     }
 
-    /** The server finds the beacon of the open beacon menu of a player. A player with no beacon menu gets nothing. */
-    @GameTest(template = "beacon", batch = "safehaven_screen_open")
-    public static void openUsesTheBeaconMenu(GameTestHelper helper) {
+    /**
+     * The beacon menu has the vanilla slots at their vanilla indexes, then the stock slot. The menu of the client has
+     * the same slots and data slots as the menu of the server, so the game can synchronize them.
+     */
+    @GameTest(template = "beacon", batch = "safehaven_screen_slots")
+    public static void beaconMenuHasTheStockSlot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
-        helper.assertTrue(ModMenus.openBeacon(player).isEmpty(), "No beacon menu: no beacon");
-        helper.assertFalse(ModMenus.openFunctions(player), "No beacon menu: no function screen");
-        player.containerMenu = new BeaconMenu(
-                1, player.getInventory(), new SimpleContainerData(3), ContainerLevelAccess.create(level, beacon));
-        helper.assertTrue(ModMenus.openBeacon(player).equals(Optional.of(beacon)), "The beacon of the menu");
+        BeaconMenu server = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenu client = new BeaconMenu(1, player.getInventory());
+        helper.assertTrue(server.slots.size() == BeaconMenuFunctions.STOCK_SLOT + 1, "38 slots on the server");
+        helper.assertTrue(client.slots.size() == server.slots.size(), "The client has the same slots");
+        helper.assertTrue(
+                server.getSlot(BeaconMenuFunctions.STOCK_SLOT) == BeaconMenuFunctions.of(server).stockSlot(),
+                "The last slot is the stock slot");
+        helper.assertTrue(server.getSlot(0).mayPlace(new ItemStack(Items.IRON_INGOT)), "Slot 0 is the payment slot");
+        helper.assertTrue(
+                server.getSlot(BeaconMenuFunctions.INVENTORY_START).container == player.getInventory()
+                        && server.getSlot(BeaconMenuFunctions.INVENTORY_END - 1).container == player.getInventory(),
+                "The slots 1 to 36 are the inventory of the player");
+        helper.assertTrue(
+                BeaconMenuFunctions.of(client).data().getCount() == BeaconMenuFunctions.of(server).data().getCount(),
+                "The client has the same data slots");
+        SafeHavenApi.setFunction(level, beacon, ModFunctions.NO_HOSTILE_SPAWNS.getKey());
+        int index = FunctionList.sorted().indexOf(ModFunctions.NO_HOSTILE_SPAWNS.getKey());
+        helper.assertTrue(BeaconMenuFunctions.of(server).functionIndex() == index, "The server menu gives the function");
         BeaconTestSupport.removeBeacon(helper);
         helper.succeed();
     }

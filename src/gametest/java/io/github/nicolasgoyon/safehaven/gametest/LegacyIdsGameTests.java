@@ -5,7 +5,6 @@ import io.github.nicolasgoyon.safehaven.beacon.BeaconRecord;
 import io.github.nicolasgoyon.safehaven.beacon.BeaconSavedData;
 import io.github.nicolasgoyon.safehaven.cost.ModTags;
 import io.github.nicolasgoyon.safehaven.function.ModFunctions;
-import io.github.nicolasgoyon.safehaven.menu.ModMenus;
 import io.github.nicolasgoyon.safehaven.registry.LegacyIds;
 import io.github.nicolasgoyon.safehaven.registry.ModRegistries;
 import java.io.IOException;
@@ -16,7 +15,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -49,7 +47,7 @@ public final class LegacyIdsGameTests {
         return ResourceLocation.fromNamespaceAndPath(LegacyIds.NAMESPACE, path);
     }
 
-    /** Each attachment, menu and function of the mod has an alias with the namespace of the saved worlds. */
+    /** Each attachment and function of the mod has an alias with the namespace of the saved worlds. */
     @GameTest(template = "empty", timeoutTicks = 20)
     public static void legacyIdsGiveTheRegisteredObjects(GameTestHelper helper) {
         Map<String, Supplier<? extends AttachmentType<?>>> attachments = Map.of(
@@ -62,9 +60,6 @@ public final class LegacyIdsGameTests {
         attachments.forEach((path, attachment) -> helper.assertTrue(
                 NeoForgeRegistries.ATTACHMENT_TYPES.get(legacy(path)) == attachment.get(),
                 "The id beaconhold:" + path + " must give the attachment " + path));
-        helper.assertTrue(
-                BuiltInRegistries.MENU.get(legacy("beacon_functions")) == ModMenus.BEACON_FUNCTIONS.get(),
-                "The id beaconhold:beacon_functions must give the menu of the functions");
         helper.assertTrue(
                 ModRegistries.FUNCTIONS.get(legacy("no_hostile_spawns")) == ModFunctions.NO_HOSTILE_SPAWNS.get(),
                 "The id beaconhold:no_hostile_spawns must give the function");

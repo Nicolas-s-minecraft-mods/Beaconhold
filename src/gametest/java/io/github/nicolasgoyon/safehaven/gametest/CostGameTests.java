@@ -7,7 +7,7 @@ import io.github.nicolasgoyon.safehaven.beacon.BeaconTracker;
 import io.github.nicolasgoyon.safehaven.config.SafeHavenConfig;
 import io.github.nicolasgoyon.safehaven.cost.BeaconStock;
 import io.github.nicolasgoyon.safehaven.cost.CostRules;
-import io.github.nicolasgoyon.safehaven.menu.BeaconFunctionMenu;
+import io.github.nicolasgoyon.safehaven.menu.BeaconMenuFunctions;
 import io.github.nicolasgoyon.safehaven.registry.ModRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +17,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.BeaconMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -246,33 +248,76 @@ public final class CostGameTests {
         helper.succeed();
     }
 
-    /** The slot of the stock accepts only the consumables, and the shift click moves them into the slot. */
+    /**
+     * The stock slot of the beacon menu accepts only the consumables. The shift click moves a consumable into the stock
+     * slot and moves the stock back to the inventory. Other items follow the vanilla rule.
+     */
     @GameTest(template = "beacon", batch = "safehaven_cost_slot")
     public static void stockSlotAcceptsOnlyTheConsumables(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos beacon = BeaconTestSupport.buildBeaconWithNoStock(helper, 1);
+        BeaconTestSupport.buildBeaconWithNoStock(helper, 1);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         BlockPos near = helper.absolutePos(BeaconTestSupport.BEACON.east(2));
         player.setPos(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
-        BeaconFunctionMenu menu = BeaconFunctionMenu.server(0, player.getInventory(), level, beacon, 3750);
-        helper.assertTrue(
-                menu.getSlot(BeaconFunctionMenu.STOCK_SLOT).mayPlace(new ItemStack(Items.QUARTZ)), "Quartz is valid");
-        helper.assertFalse(
-                menu.getSlot(BeaconFunctionMenu.STOCK_SLOT).mayPlace(new ItemStack(Items.DIRT)), "Dirt is not valid");
+        BeaconMenu menu = BeaconTestSupport.openMenu(helper, player);
+        BeaconMenuFunctions functions = BeaconMenuFunctions.of(menu);
+        Slot stock = menu.getSlot(BeaconMenuFunctions.STOCK_SLOT);
+        helper.assertTrue(stock == functions.stockSlot(), "The stock slot comes after the vanilla slots");
+        helper.assertTrue(stock.mayPlace(new ItemStack(Items.QUARTZ)), "Quartz is valid");
+        helper.assertFalse(stock.mayPlace(new ItemStack(Items.DIRT)), "Dirt is not valid");
 
         // The slot 28 of the menu is the first slot of the hotbar.
         player.getInventory().setItem(0, new ItemStack(Items.DIRT, 5));
-        helper.assertTrue(menu.quickMoveStack(player, 28).isEmpty(), "Dirt does not move");
+        menu.quickMoveStack(player, 28);
+        helper.assertTrue(stockCount(helper) == 0, "Dirt does not go into the stock");
+        helper.assertTrue(
+                player.getInventory().getItem(9).is(Items.DIRT), "The vanilla rule moves dirt to the inventory");
+        player.getInventory().clearContent();
+
         player.getInventory().setItem(0, new ItemStack(Items.AMETHYST_SHARD, 20));
         menu.quickMoveStack(player, 28);
         helper.assertTrue(stockCount(helper) == 20, "The shift click moves the shards into the stock");
         helper.assertTrue(player.getInventory().getItem(0).isEmpty(), "The hotbar slot is empty");
-        helper.assertTrue(menu.remainingTicks() == 20L * 3750, "The menu gives the time of the stock");
+        helper.assertTrue(
+                functions.remainingTicks() == 20L * SafeHavenConfig.SERVER.ticksPerItem(),
+                "The menu gives the time of the stock");
 
-        menu.quickMoveStack(player, BeaconFunctionMenu.STOCK_SLOT);
+        menu.quickMoveStack(player, BeaconMenuFunctions.STOCK_SLOT);
         helper.assertTrue(stockCount(helper) == 0, "The shift click takes the stock back");
         player.getInventory().clearContent();
         BeaconTestSupport.removeBeacon(helper);
+        helper.succeed();
+    }
+
+    /**
+     * A payment item goes into the vanilla payment slot, not into the stock slot. A consumable that the full stock
+     * slot cannot take follows the vanilla rule.
+     */
+    @GameTest(template = "beacon", batch = "safehaven_cost_slot_vanilla")
+    public static void shiftClickKeepsTheVanillaRules(GameTestHelper helper) {
+        BeaconTestSupport.buildBeaconWithNoStock(helper, 1);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos near = helper.absolutePos(BeaconTestSupport.BEACON.east(2));
+        player.setPos(near.getX() + 0.5, near.getY(), near.getZ() + 0.5);
+        BeaconMenu menu = BeaconTestSupport.openMenu(helper, player);
+
+        player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        menu.quickMoveStack(player, 28);
+        helper.assertTrue(menu.hasPayment(), "The iron ingot goes into the payment slot");
+        helper.assertTrue(stockCount(helper) == 0, "The iron ingot does not go into the stock");
+
+        BeaconTestSupport.setStock(helper, new ItemStack(Items.QUARTZ, CostRules.STACK_SIZE));
+        player.getInventory().setItem(1, new ItemStack(Items.AMETHYST_SHARD, 5));
+        menu.quickMoveStack(player, 29);
+        helper.assertTrue(stockCount(helper) == CostRules.STACK_SIZE, "The full stock does not change");
+        helper.assertTrue(
+                BeaconStock.stock(BeaconTestSupport.beaconEntity(helper)).is(Items.QUARTZ), "The stock keeps quartz");
+        helper.assertTrue(
+                player.getInventory().getItem(9).is(Items.AMETHYST_SHARD),
+                "The vanilla rule moves the shards to the inventory");
+        menu.removed(player);
+        player.getInventory().clearContent();
+        BeaconTestSupport.removeBeacon(helper);
+        helper.killAllEntitiesOfClass(ItemEntity.class);
         helper.succeed();
     }
 
