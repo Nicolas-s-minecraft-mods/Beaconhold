@@ -18,8 +18,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.BeaconMenu;
-import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -139,8 +137,7 @@ public final class FunctionScreenGameTests {
     /** The menu shows the state of the function: active with a pyramid and a free beam, not active with no pyramid. */
     @GameTest(template = "beacon", timeoutTicks = TIMEOUT, batch = "safehaven_screen_state")
     public static void menuShowsTheState(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos beacon = BeaconTestSupport.buildBeacon(helper, 1);
+        BeaconTestSupport.buildBeacon(helper, 1);
         Player player = playerAt(helper, BeaconTestSupport.BEACON.east(2));
         BeaconMenu beaconMenu = BeaconTestSupport.openMenu(helper, player);
         BeaconMenuFunctions menu = BeaconMenuFunctions.of(beaconMenu);
