@@ -2,6 +2,7 @@ package io.github.nicolasgoyon.safehaven.config;
 
 import io.github.nicolasgoyon.safehaven.beacon.PowerRules;
 import io.github.nicolasgoyon.safehaven.client.dome.DomeColors;
+import io.github.nicolasgoyon.safehaven.client.dome.DomeShell;
 import io.github.nicolasgoyon.safehaven.cost.CostRules;
 import io.github.nicolasgoyon.safehaven.function.ChunkRules;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -314,6 +315,18 @@ public final class SafeHavenConfig {
         /** The maximum opacity of the ring, in percent. */
         private final ModConfigSpec.IntValue ringOpacity;
 
+        /** The opacity of the surface of the hemisphere dome, in percent. */
+        private final ModConfigSpec.IntValue domeOpacity;
+
+        /** The opacity of the rim of the hemisphere dome, in percent. */
+        private final ModConfigSpec.IntValue rimBrightness;
+
+        /** The distance from the edge where the hemisphere dome starts to fade in, in blocks. */
+        private final ModConfigSpec.IntValue fadeStart;
+
+        /** The distance from the edge where the hemisphere dome has its full light, in blocks. */
+        private final ModConfigSpec.IntValue fadeEnd;
+
         /** True if the client warns the player when the stock of a beacon is low. */
         private final ModConfigSpec.BooleanValue lowStockWarning;
 
@@ -336,6 +349,22 @@ public final class SafeHavenConfig {
             ringOpacity = builder.comment("The maximum opacity of the ring, in percent. 0: no ring.")
                     .translation(key("ringOpacity"))
                     .defineInRange("ringOpacity", DomeColors.DEFAULT_RING_OPACITY, 0, 100);
+            domeOpacity = builder.comment("The opacity of the surface of the hemisphere dome (the view from far), in "
+                            + "percent. The dome uses the color of the veil.")
+                    .translation(key("domeOpacity"))
+                    .defineInRange("domeOpacity", DomeShell.DEFAULT_SURFACE_OPACITY, 0, 100);
+            rimBrightness = builder.comment("The opacity of the bright rim of the hemisphere dome, in percent. "
+                            + "0: no rim.")
+                    .translation(key("rimBrightness"))
+                    .defineInRange("rimBrightness", DomeShell.DEFAULT_RIM_BRIGHTNESS, 0, 100);
+            fadeStart = builder.comment("The horizontal distance in blocks from the edge of the area where the "
+                            + "hemisphere dome starts to show. Nearer, the client shows only the veil and the ring.")
+                    .translation(key("fadeStart"))
+                    .defineInRange("fadeStart", DomeShell.DEFAULT_FADE_START, 0, 1024);
+            fadeEnd = builder.comment("The horizontal distance in blocks from the edge of the area where the "
+                            + "hemisphere dome has its full light. A value less than fadeStart gives no fade.")
+                    .translation(key("fadeEnd"))
+                    .defineInRange("fadeEnd", DomeShell.DEFAULT_FADE_END, 0, 1024);
             builder.pop();
 
             builder.comment("The warnings of the beacons.").translation(key("warnings")).push("warnings");
@@ -380,6 +409,42 @@ public final class SafeHavenConfig {
          */
         public int ringOpacity() {
             return ringOpacity.getAsInt();
+        }
+
+        /**
+         * Gives the opacity of the surface of the hemisphere dome.
+         *
+         * @return the value of the option {@code dome.domeOpacity}, in percent
+         */
+        public int domeOpacity() {
+            return domeOpacity.getAsInt();
+        }
+
+        /**
+         * Gives the opacity of the rim of the hemisphere dome.
+         *
+         * @return the value of the option {@code dome.rimBrightness}, in percent
+         */
+        public int rimBrightness() {
+            return rimBrightness.getAsInt();
+        }
+
+        /**
+         * Gives the distance from the edge where the hemisphere dome starts to fade in.
+         *
+         * @return the value of the option {@code dome.fadeStart}, in blocks
+         */
+        public int fadeStart() {
+            return fadeStart.getAsInt();
+        }
+
+        /**
+         * Gives the distance from the edge where the hemisphere dome has its full light.
+         *
+         * @return the larger value of the options {@code dome.fadeEnd} and {@code dome.fadeStart}, in blocks
+         */
+        public int fadeEnd() {
+            return Math.max(fadeStart.getAsInt(), fadeEnd.getAsInt());
         }
 
         /**

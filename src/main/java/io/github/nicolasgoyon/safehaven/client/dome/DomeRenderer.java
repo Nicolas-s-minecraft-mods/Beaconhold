@@ -25,8 +25,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 /**
- * Shows the energy domes of the active beacons: a faint veil from far, and a ring of light with particles near the
- * edge. {@link DomeGeometry} gives the shape and the fade. The client option {@code dome.enabled} turns the domes off.
+ * Shows the energy domes of the active beacons: a faint veil, and a ring of light with particles near the edge.
+ * {@link DomeGeometry} gives the shape and the fade. From far, a hemisphere dome with a bright rim also shows the area
+ * (see {@link DomeShell}). The client option {@code dome.enabled} turns the domes off.
  * Other client options set the colors and the maximum opacities (see {@link DomeColors}).
  */
 public final class DomeRenderer {
@@ -59,6 +60,7 @@ public final class DomeRenderer {
         for (AreaSyncPayload.Area area : areas) {
             addDome(buffer, pose, level, area, camera, feetY, style);
         }
+        addShells(buffer, pose, areas, camera, minecraft.gameRenderer.getDepthFar(), style);
         MeshData mesh = buffer.build();
         if (mesh != null) {
             RenderSystem.enableBlend();
@@ -118,6 +120,91 @@ public final class DomeRenderer {
         }
     }
 
+    /** The distance of each area for the selection of the nearest hemisphere domes. The array grows when necessary. */
+    private static double[] shellDistances = new double[64];
+
+    /** The indices of the selected hemisphere domes, nearest first. */
+    private static final int[] SELECTED = new int[DomeShell.MAX_DOMES];
+
+    /** The distances of the selected hemisphere domes. */
+    private static final double[] SELECTED_DISTANCES = new double[DomeShell.MAX_DOMES];
+
+    /**
+     * Adds the hemisphere domes of the nearest areas with a fade more than 0. The method makes no new objects, except
+     * when the number of areas becomes larger than all the earlier numbers.
+     */
+    private static void addShells(
+            BufferBuilder buffer,
+            Matrix4f pose,
+            List<AreaSyncPayload.Area> areas,
+            Vec3 camera,
+            double farPlane,
+            Style style) {
+        if (style.rimBrightness() <= 0 && style.domeOpacity() <= 0) {
+            return;
+        }
+        int count = areas.size();
+        if (shellDistances.length < count) {
+            shellDistances = new double[Math.max(count, shellDistances.length * 2)];
+        }
+        for (int i = 0; i < count; i++) {
+            AreaSyncPayload.Area area = areas.get(i);
+            double toCenter = DomeGeometry.horizontalDistance(
+                    camera.x, camera.z, area.center().getX() + 0.5, area.center().getZ() + 0.5);
+            double edgeDistance = toCenter - DomeGeometry.edgeRadius(area.radius());
+            boolean visible = DomeShell.fade(edgeDistance, style.fadeStart(), style.fadeEnd()) > 0.0;
+            shellDistances[i] = visible ? toCenter : Double.MAX_VALUE;
+        }
+        int selected = DomeShell.selectNearest(shellDistances, count, SELECTED, SELECTED_DISTANCES);
+        for (int i = 0; i < selected && SELECTED_DISTANCES[i] < Double.MAX_VALUE; i++) {
+            addShell(buffer, pose, areas.get(SELECTED[i]), camera, farPlane, style);
+        }
+    }
+
+    /** Adds the hemisphere dome of one area. The opacity of each vertex comes from its rim light. */
+    private static void addShell(
+            BufferBuilder buffer,
+            Matrix4f pose,
+            AreaSyncPayload.Area area,
+            Vec3 camera,
+            double farPlane,
+            Style style) {
+        double centerX = area.center().getX() + 0.5;
+        double centerY = area.center().getY();
+        double centerZ = area.center().getZ() + 0.5;
+        double radius = DomeGeometry.edgeRadius(area.radius());
+        double toCenter = DomeGeometry.horizontalDistance(camera.x, camera.z, centerX, centerZ);
+        double fade = DomeShell.fade(toCenter - radius, style.fadeStart(), style.fadeEnd());
+        double horizontal = toCenter + radius;
+        double vertical = Math.abs(centerY - camera.y) + radius;
+        double scale = DomeShell.farScale(Math.sqrt(horizontal * horizontal + vertical * vertical), farPlane);
+        float red = DomeColors.red(style.veilRgb());
+        float green = DomeColors.green(style.veilRgb());
+        float blue = DomeColors.blue(style.veilRgb());
+        for (int v = 0; v < DomeShell.VERTEX_COUNT; v++) {
+            double nx = DomeShell.unitX(v);
+            double ny = DomeShell.unitY(v);
+            double nz = DomeShell.unitZ(v);
+            double rx = centerX + radius * nx - camera.x;
+            double ry = centerY + radius * ny - camera.y;
+            double rz = centerZ + radius * nz - camera.z;
+            double length = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            double cosine = length > 0.0 ? (rx * nx + ry * ny + rz * nz) / length : 1.0;
+            double rim = DomeShell.rim(cosine);
+            float alpha = DomeShell.alpha(rim, style.domeOpacity(), style.rimBrightness(), fade);
+            buffer.addVertex(
+                            pose,
+                            (float) (camera.x + rx * scale),
+                            (float) (camera.y + ry * scale),
+                            (float) (camera.z + rz * scale))
+                    .setColor(
+                            DomeShell.rimColor(red, rim),
+                            DomeShell.rimColor(green, rim),
+                            DomeShell.rimColor(blue, rim),
+                            alpha);
+        }
+    }
+
     /** Adds a vertical quad between two points, with an opacity for each corner. */
     private static void quad(
             BufferBuilder buffer,
@@ -151,15 +238,31 @@ public final class DomeRenderer {
      * @param veilOpacity the maximum opacity of the veil, in percent
      * @param ringRgb the color of the ring
      * @param ringOpacity the maximum opacity of the ring, in percent
+     * @param domeOpacity the opacity of the surface of the hemisphere dome, in percent
+     * @param rimBrightness the opacity of the rim of the hemisphere dome, in percent
+     * @param fadeStart the distance from the edge where the hemisphere dome starts to fade in
+     * @param fadeEnd the distance from the edge where the hemisphere dome has its full light
      */
-    private record Style(int veilRgb, int veilOpacity, int ringRgb, int ringOpacity) {
+    private record Style(
+            int veilRgb,
+            int veilOpacity,
+            int ringRgb,
+            int ringOpacity,
+            int domeOpacity,
+            int rimBrightness,
+            int fadeStart,
+            int fadeEnd) {
         static Style fromOptions() {
             SafeHavenConfig.Client options = SafeHavenConfig.CLIENT;
             return new Style(
                     DomeColors.rgb(options.veilColor()),
                     options.veilOpacity(),
                     DomeColors.rgb(options.ringColor()),
-                    options.ringOpacity());
+                    options.ringOpacity(),
+                    options.domeOpacity(),
+                    options.rimBrightness(),
+                    options.fadeStart(),
+                    options.fadeEnd());
         }
     }
 
