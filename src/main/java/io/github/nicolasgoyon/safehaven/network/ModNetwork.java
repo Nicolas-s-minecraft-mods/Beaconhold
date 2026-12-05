@@ -2,7 +2,6 @@ package io.github.nicolasgoyon.safehaven.network;
 
 import io.github.nicolasgoyon.safehaven.client.LowStockWarning;
 import io.github.nicolasgoyon.safehaven.client.dome.DomeAreas;
-import io.github.nicolasgoyon.safehaven.menu.ModMenus;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -10,7 +9,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** The payloads of the mod. */
 public final class ModNetwork {
     /** The version of the protocol. A client and a server with different versions cannot connect. */
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
     private ModNetwork() {
     }
@@ -31,9 +30,5 @@ public final class ModNetwork {
                 AreaSyncPayload.TYPE, AreaSyncPayload.STREAM_CODEC, (payload, context) -> DomeAreas.set(payload.areas()));
         registrar.playToClient(
                 LowStockPayload.TYPE, LowStockPayload.STREAM_CODEC, (payload, context) -> LowStockWarning.show(payload));
-        registrar.playToServer(
-                OpenFunctionsPayload.TYPE,
-                OpenFunctionsPayload.STREAM_CODEC,
-                (payload, context) -> ModMenus.openFunctions(context.player()));
     }
 }

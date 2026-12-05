@@ -13,33 +13,36 @@ import io.github.nicolasgoyon.safehaven.cost.StockContainer;
 import io.github.nicolasgoyon.safehaven.function.LoadedChunks;
 import io.github.nicolasgoyon.safehaven.function.ModFunctions;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 
 /**
- * The menu of the function screen of a beacon. The player selects one function, or no function. The menu shows the
- * function of the beacon, its state and the cost. The player puts the stock of the consumable in the slot of the menu.
+ * The part of the mod in the vanilla beacon menu: the stock slot of the consumable, the data slots and the function
+ * buttons. A mixin adds this part to each beacon menu, on the server and on the client.
  *
- * <p>The buttons of the screen send their id to the server (see {@link FunctionButtons}). The server sets the function
- * of the beacon. The data slots give the function, the state, the fuel, the loaded chunks and the use of the owner to the client.
+ * <p>The player selects one function, or no function. The menu shows the function of the beacon, its state and the
+ * cost. The player puts the stock of the consumable in the stock slot.
+ *
+ * <p>The function buttons of the screen send their id to the server (see {@link FunctionButtons}). The server sets the
+ * function of the beacon. The data slots give the function, the state, the fuel, the cost, the loaded chunks and the
+ * use of the owner to the client.
  */
-public final class BeaconFunctionMenu extends AbstractContainerMenu {
+public final class BeaconMenuFunctions {
     /** The data slot of the index of the function in the sorted list, or -1 for no function. */
     public static final int DATA_FUNCTION = 0;
 
@@ -81,86 +84,67 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
     /** The data slot of the owner: 1 when the beacon has a known owner, else 0. */
     public static final int DATA_HAS_OWNER = 14;
 
-    /** The number of data slots. */
-    public static final int DATA_COUNT = 15;
+    /** The data slots of the number of ticks for each consumable item (see {@link DataValues}). */
+    public static final int DATA_TICKS_LOW = 15;
 
-    /** The index of the slot of the stock. */
-    public static final int STOCK_SLOT = 0;
+    public static final int DATA_TICKS_HIGH = 16;
 
-    /** The position of the slot of the stock in the screen. */
-    public static final int STOCK_X = 8;
+    /** The number of data slots. The menu adds them after the 3 data slots of the vanilla beacon menu. */
+    public static final int DATA_COUNT = 17;
 
-    public static final int STOCK_Y = 98;
+    /**
+     * The index of the stock slot in the beacon menu. The vanilla menu has the payment slot (index 0) and the 36 slots
+     * of the inventory of the player (index 1 to 36). The stock slot comes after them.
+     */
+    public static final int STOCK_SLOT = 37;
 
-    /** The position of the inventory of the player in the screen. */
-    public static final int INVENTORY_X = 8;
+    /** The index of the first slot of the inventory of the player in the beacon menu. */
+    public static final int INVENTORY_START = 1;
 
-    public static final int INVENTORY_Y = 168;
+    /** The index after the last slot of the inventory of the player in the beacon menu. */
+    public static final int INVENTORY_END = 37;
 
-    /** The number of slots of the inventory of the player. */
-    private static final int INVENTORY_SLOTS = 36;
+    /** The position of the stock slot in the screen: in the grey area at the right of the inventory. */
+    public static final int STOCK_X = 204;
 
-    private final ContainerLevelAccess access;
+    public static final int STOCK_Y = 137;
+
     private final ContainerData data;
-    private final int ticksPerItem;
+    private final Slot stockSlot;
+    private final ContainerLevelAccess access;
 
-    /**
-     * Makes the menu on the client.
-     *
-     * @param containerId the id of the menu
-     * @param inventory the inventory of the player
-     * @param buffer the data from the server: the number of ticks for each consumable item
-     */
-    public BeaconFunctionMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf buffer) {
-        this(
-                containerId,
-                inventory,
-                new SimpleContainer(1),
-                ContainerLevelAccess.NULL,
-                new SimpleContainerData(DATA_COUNT),
-                buffer.readVarInt());
-    }
-
-    private BeaconFunctionMenu(
-            int containerId,
-            Inventory inventory,
-            Container stock,
-            ContainerLevelAccess access,
-            ContainerData data,
-            int ticksPerItem) {
-        super(ModMenus.BEACON_FUNCTIONS.get(), containerId);
-        this.access = access;
+    private BeaconMenuFunctions(ContainerData data, Container stock, ContainerLevelAccess access) {
         this.data = data;
-        this.ticksPerItem = ticksPerItem;
-        addSlot(new StockSlot(stock, STOCK_X, STOCK_Y));
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(
-                        inventory,
-                        column + row * 9 + 9,
-                        INVENTORY_X + column * 18,
-                        INVENTORY_Y + row * 18));
-            }
-        }
-        for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58));
-        }
-        addDataSlots(data);
+        this.stockSlot = new StockSlot(stock, STOCK_X, STOCK_Y);
+        this.access = access;
     }
 
     /**
-     * Makes the menu on the server.
+     * Makes the part of the mod for a beacon menu.
      *
-     * @param containerId the id of the menu
-     * @param inventory the inventory of the player
-     * @param level the dimension of the beacon
-     * @param pos the position of the beacon
-     * @param ticksPerItem the number of ticks for each consumable item
-     * @return the menu
+     * @param access the access to the beacon of the menu. On the client, the access has no position.
+     * @return the part on the server, with the values of the beacon, or the part on the client, with empty values
      */
-    public static BeaconFunctionMenu server(
-            int containerId, Inventory inventory, ServerLevel level, BlockPos pos, int ticksPerItem) {
-        ContainerData data = new ContainerData() {
+    public static BeaconMenuFunctions create(ContainerLevelAccess access) {
+        return access.evaluate(BeaconMenuFunctions::server)
+                .flatMap(part -> part)
+                .orElseGet(() -> new BeaconMenuFunctions(
+                        new SimpleContainerData(DATA_COUNT), new SimpleContainer(1), access));
+    }
+
+    private static Optional<BeaconMenuFunctions> server(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return Optional.empty();
+        }
+        Container stock = serverLevel.getBlockEntity(pos) instanceof BeaconBlockEntity beacon
+                ? new StockContainer(beacon)
+                : new SimpleContainer(1);
+        return Optional.of(new BeaconMenuFunctions(
+                serverData(serverLevel, pos), stock, ContainerLevelAccess.create(serverLevel, pos)));
+    }
+
+    private static ContainerData serverData(ServerLevel level, BlockPos pos) {
+        return new ContainerData() {
             @Override
             public int get(int index) {
                 return switch (index) {
@@ -188,6 +172,8 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
                     case DATA_PLAYER_LIMIT_LOW -> DataValues.low(SafeHavenConfig.SERVER.maxChunksPerPlayer());
                     case DATA_PLAYER_LIMIT_HIGH -> DataValues.high(SafeHavenConfig.SERVER.maxChunksPerPlayer());
                     case DATA_HAS_OWNER -> LoadedChunks.ownerOf(level, pos) != null ? 1 : 0;
+                    case DATA_TICKS_LOW -> DataValues.low(SafeHavenConfig.SERVER.ticksPerItem());
+                    case DATA_TICKS_HIGH -> DataValues.high(SafeHavenConfig.SERVER.ticksPerItem());
                     default -> 0;
                 };
             }
@@ -202,11 +188,34 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
                 return DATA_COUNT;
             }
         };
-        Container stock = level.getBlockEntity(pos) instanceof BeaconBlockEntity beacon
-                ? new StockContainer(beacon)
-                : new SimpleContainer(1);
-        return new BeaconFunctionMenu(
-                containerId, inventory, stock, ContainerLevelAccess.create(level, pos), data, ticksPerItem);
+    }
+
+    /**
+     * Gives the part of the mod of a beacon menu.
+     *
+     * @param menu the beacon menu
+     * @return the part of the mod
+     */
+    public static BeaconMenuFunctions of(BeaconMenu menu) {
+        return ((BeaconFunctionsHolder) menu).safehaven$functions();
+    }
+
+    /**
+     * Gives the stock slot. The mixin adds it to the beacon menu.
+     *
+     * @return the stock slot
+     */
+    public Slot stockSlot() {
+        return stockSlot;
+    }
+
+    /**
+     * Gives the data slots. The mixin adds them to the beacon menu.
+     *
+     * @return the data slots
+     */
+    public ContainerData data() {
+        return data;
     }
 
     /**
@@ -322,21 +331,21 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
     }
 
     /**
-     * Gives the time of operation in the stock and in the fuel of the beacon.
-     *
-     * @return the time in ticks
-     */
-    public long remainingTicks() {
-        return FuelRules.remainingTicks(BeaconStock.usableCount(getSlot(STOCK_SLOT).getItem()), fuel(), ticksPerItem);
-    }
-
-    /**
      * Gives the number of ticks for each consumable item.
      *
      * @return the value of the server option {@code cost.ticksPerItem}
      */
     public int ticksPerItem() {
-        return ticksPerItem;
+        return DataValues.join(data.get(DATA_TICKS_LOW), data.get(DATA_TICKS_HIGH));
+    }
+
+    /**
+     * Gives the time of operation in the stock and in the fuel of the beacon.
+     *
+     * @return the time in ticks
+     */
+    public long remainingTicks() {
+        return FuelRules.remainingTicks(BeaconStock.usableCount(stockSlot.getItem()), fuel(), ticksPerItem());
     }
 
     private static int ownerChunks(ServerLevel level, BlockPos pos) {
@@ -344,22 +353,19 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
         return owner == null ? 0 : LoadedChunks.ownerChunks(level, owner);
     }
 
-    @Override
-    public boolean clickMenuButton(Player player, int id) {
-        if (id == FunctionButtons.BACK) {
-            access.execute((level, pos) -> {
-                if (level.getBlockEntity(pos) instanceof BeaconBlockEntity beacon) {
-                    player.openMenu(beacon);
-                }
-            });
-            return true;
-        }
+    /**
+     * Applies a click on a function button. The vanilla beacon menu has no other button that uses this method.
+     *
+     * @param buttonId the id of the button (see {@link FunctionButtons})
+     * @return true if the id is a valid button
+     */
+    public boolean clickButton(int buttonId) {
         List<ResourceKey<BeaconFunction>> functions = FunctionList.sorted();
-        if (!FunctionButtons.isSelection(id, functions.size())) {
+        if (!FunctionButtons.isSelection(buttonId, functions.size())) {
             return false;
         }
         @Nullable ResourceKey<BeaconFunction> function =
-                id == FunctionButtons.NONE ? null : functions.get(FunctionButtons.functionOf(id));
+                buttonId == FunctionButtons.NONE ? null : functions.get(FunctionButtons.functionOf(buttonId));
         access.execute((level, pos) -> {
             if (level instanceof ServerLevel serverLevel) {
                 BeaconTracker.setFunction(serverLevel, pos, function);
@@ -368,39 +374,17 @@ public final class BeaconFunctionMenu extends AbstractContainerMenu {
         return true;
     }
 
-    @Override
-    public ItemStack quickMoveStack(Player player, int index) {
-        Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
-            return ItemStack.EMPTY;
-        }
-        ItemStack stack = slot.getItem();
-        ItemStack before = stack.copy();
-        if (index == STOCK_SLOT) {
-            if (!moveItemStackTo(stack, 1, 1 + INVENTORY_SLOTS, true)) {
-                return ItemStack.EMPTY;
-            }
-        } else if (!stack.is(ModTags.CONSUMABLES) || !moveItemStackTo(stack, STOCK_SLOT, STOCK_SLOT + 1, false)) {
-            return ItemStack.EMPTY;
-        }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
-        }
-        if (stack.getCount() == before.getCount()) {
-            return ItemStack.EMPTY;
-        }
-        slot.onTake(player, stack);
-        return before;
+    /**
+     * Tells if a shift click from the inventory of the player moves a stack into the stock slot.
+     *
+     * @param stack the stack
+     * @return true for a consumable that is not a vanilla payment item. The vanilla rule moves the payment items.
+     */
+    public static boolean goesToStock(ItemStack stack) {
+        return stack.is(ModTags.CONSUMABLES) && !stack.is(ItemTags.BEACON_PAYMENT_ITEMS);
     }
 
-    @Override
-    public boolean stillValid(Player player) {
-        return stillValid(access, player, Blocks.BEACON);
-    }
-
-    /** The slot of the stock: it accepts one stack of the items of the tag {@link ModTags#CONSUMABLES}. */
+    /** The stock slot: it accepts one stack of the items of the tag {@link ModTags#CONSUMABLES}. */
     private static final class StockSlot extends Slot {
         StockSlot(Container container, int x, int y) {
             super(container, 0, x, y);

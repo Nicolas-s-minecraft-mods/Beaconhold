@@ -8,7 +8,7 @@
     "BeaconBlockEntityAccessor",
     "BeaconBlockEntityMixin",
     "BeaconBlockMixin",
-    "BeaconMenuAccessor",
+    "BeaconMenuMixin",
     "BeaconPowersMixin",
     "BeaconSoundMixin",
     "ServerConfigFileMixin"

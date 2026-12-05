@@ -20,7 +20,7 @@ class FunctionButtonsTest {
         assertTrue(FunctionButtons.isSelection(1, 2));
         assertTrue(FunctionButtons.isSelection(2, 2));
         assertFalse(FunctionButtons.isSelection(3, 2), "No third function");
-        assertFalse(FunctionButtons.isSelection(FunctionButtons.BACK, 2), "Back is not a selection");
+        assertFalse(FunctionButtons.isSelection(-1, 2), "A negative id is not a selection");
         assertFalse(FunctionButtons.isSelection(-7, 2));
     }
 

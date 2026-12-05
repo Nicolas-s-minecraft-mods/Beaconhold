@@ -11,7 +11,6 @@ import io.github.nicolasgoyon.safehaven.cost.StockItemHandler;
 import io.github.nicolasgoyon.safehaven.function.LoadedChunks;
 import io.github.nicolasgoyon.safehaven.function.ModFunctions;
 import io.github.nicolasgoyon.safehaven.function.NoHostileSpawns;
-import io.github.nicolasgoyon.safehaven.menu.ModMenus;
 import io.github.nicolasgoyon.safehaven.network.ModNetwork;
 import io.github.nicolasgoyon.safehaven.registry.LegacyIds;
 import io.github.nicolasgoyon.safehaven.registry.ModRegistries;
@@ -45,7 +44,6 @@ public final class SafeHaven {
         NoHostileSpawns.register();
         LoadedChunks.register(modEventBus);
         ModNetwork.register(modEventBus);
-        ModMenus.register(modEventBus);
         StockItemHandler.register(modEventBus);
     }
 }

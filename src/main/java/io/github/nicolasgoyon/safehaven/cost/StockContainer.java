@@ -5,7 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 
-/** A container of one slot for the stock of a beacon. The menu of the function screen uses it on the server. */
+/** A container of one slot for the stock of a beacon. The beacon menu uses it on the server. */
 public final class StockContainer implements Container {
     private final BeaconBlockEntity beacon;
 
