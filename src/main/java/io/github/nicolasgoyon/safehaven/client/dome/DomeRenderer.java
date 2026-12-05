@@ -190,13 +190,18 @@ public final class DomeRenderer {
             double rz = centerZ + radius * nz - camera.z;
             double length = Math.sqrt(rx * rx + ry * ry + rz * rz);
             double cosine = length > 0.0 ? (rx * nx + ry * ny + rz * nz) / length : 1.0;
-            float alpha = DomeShell.alpha(DomeShell.rim(cosine), style.domeOpacity(), style.rimBrightness(), fade);
+            double rim = DomeShell.rim(cosine);
+            float alpha = DomeShell.alpha(rim, style.domeOpacity(), style.rimBrightness(), fade);
             buffer.addVertex(
                             pose,
                             (float) (camera.x + rx * scale),
                             (float) (camera.y + ry * scale),
                             (float) (camera.z + rz * scale))
-                    .setColor(red, green, blue, alpha);
+                    .setColor(
+                            DomeShell.rimColor(red, rim),
+                            DomeShell.rimColor(green, rim),
+                            DomeShell.rimColor(blue, rim),
+                            alpha);
         }
     }
 

@@ -21,13 +21,16 @@ public final class DomeShell {
     public static final int VERTEX_COUNT = SEGMENTS * RINGS * 4;
 
     /** The exponent of the rim function. A larger value gives a thinner rim. */
-    static final double RIM_POWER = 3.0;
+    static final double RIM_POWER = 5.0;
+
+    /** The part of white that the color of the rim gets at the full light of the rim. */
+    static final double RIM_WHITE = 0.6;
 
     /** The default opacity of the surface of the dome, in percent. */
-    public static final int DEFAULT_SURFACE_OPACITY = 4;
+    public static final int DEFAULT_SURFACE_OPACITY = 3;
 
     /** The default opacity of the rim of the dome, in percent. */
-    public static final int DEFAULT_RIM_BRIGHTNESS = 70;
+    public static final int DEFAULT_RIM_BRIGHTNESS = 85;
 
     /** The default horizontal distance in blocks from the edge of the area where the dome starts to fade in. */
     public static final int DEFAULT_FADE_START = 24;
@@ -108,6 +111,18 @@ public final class DomeShell {
     public static double rim(double cosine) {
         double edgeOn = 1.0 - Math.min(1.0, Math.abs(cosine));
         return Math.pow(edgeOn, RIM_POWER);
+    }
+
+    /**
+     * Gives one part (red, green or blue) of the color of a vertex. The rim is whiter than the surface, so that it shows
+     * on a light sky by day.
+     *
+     * @param channel the part of the color of the option, from 0 to 1
+     * @param rim the light of the rim, from {@link #rim(double)}
+     * @return a value from {@code channel} to 1
+     */
+    public static float rimColor(float channel, double rim) {
+        return (float) (channel + (1.0 - channel) * RIM_WHITE * Math.max(0.0, Math.min(1.0, rim)));
     }
 
     /**

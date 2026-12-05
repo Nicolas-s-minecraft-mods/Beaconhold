@@ -51,6 +51,14 @@ class DomeShellTest {
     }
 
     @Test
+    void theRimIsWhiterThanTheSurface() {
+        assertEquals(0.4F, DomeShell.rimColor(0.4F, 0.0), EPSILON);
+        assertEquals(0.4F + 0.6F * 0.6F, DomeShell.rimColor(0.4F, 1.0), EPSILON);
+        assertEquals(1.0F, DomeShell.rimColor(1.0F, 1.0), EPSILON);
+        assertTrue(DomeShell.rimColor(0.4F, 0.5) < DomeShell.rimColor(0.4F, 1.0));
+    }
+
+    @Test
     void theAlphaGoesFromTheSurfaceToTheRim() {
         assertEquals(0.04F, DomeShell.alpha(0.0, 4, 70, 1.0), EPSILON);
         assertEquals(0.70F, DomeShell.alpha(1.0, 4, 70, 1.0), EPSILON);
