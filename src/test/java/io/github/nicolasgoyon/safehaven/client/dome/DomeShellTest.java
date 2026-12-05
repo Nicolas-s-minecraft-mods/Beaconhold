@@ -86,6 +86,25 @@ class DomeShellTest {
     }
 
     @Test
+    void theDomeFadesOutSmoothlyAtTheFarDistanceOfTheClient() {
+        assertEquals(1.0, DomeShell.farFade(100, 512), EPSILON);
+        assertEquals(1.0, DomeShell.farFade(435, 512), EPSILON);
+        assertEquals(0.0, DomeShell.farFade(512, 512), EPSILON);
+        assertEquals(0.0, DomeShell.farFade(900, 512), EPSILON);
+        assertEquals(0.0, DomeShell.farFade(10, 0), EPSILON, "A far distance of 0 hides the dome");
+        double previous = 1.0;
+        for (int d = 430; d <= 512; d++) {
+            double value = DomeShell.farFade(d, 512);
+            assertTrue(value <= previous, "The fade only goes down");
+            assertTrue(previous - value < 0.03, "No pop at " + d);
+            previous = value;
+        }
+        assertEquals(0.0, DomeShell.fade(10, 24, 128, 512), EPSILON, "Near the edge");
+        assertEquals(1.0, DomeShell.fade(300, 24, 128, 512), EPSILON, "At 300 blocks");
+        assertEquals(0.0, DomeShell.fade(600, 24, 128, 512), EPSILON, "Out of the far distance");
+    }
+
+    @Test
     void aDomeBehindTheFarPlaneMovesTowardTheCamera() {
         assertEquals(1.0, DomeShell.farScale(400, 512), EPSILON);
         double scale = DomeShell.farScale(1000, 512);

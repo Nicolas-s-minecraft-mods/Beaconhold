@@ -41,6 +41,9 @@ public final class DomeShell {
     /** The maximum number of domes that the client draws in one frame. The client draws the nearest domes. */
     public static final int MAX_DOMES = 16;
 
+    /** The fraction of the far distance of the client where the dome fades out. */
+    static final double FAR_FADE_FRACTION = 0.15;
+
     /** The fraction of the far plane distance that the farthest point of a dome can use. */
     static final double FAR_PLANE_FRACTION = 0.9;
 
@@ -153,7 +156,7 @@ public final class DomeShell {
      * @param end the distance where the dome has its full light
      * @return 0 at {@code start} and nearer, 1 at {@code end} and farther, a smooth value between
      */
-    public static double fade(double edgeDistance, int start, int end) {
+    public static double fade(double edgeDistance, double start, double end) {
         if (edgeDistance <= start) {
             return 0.0;
         }
@@ -162,6 +165,35 @@ public final class DomeShell {
         }
         double t = (edgeDistance - start) / (end - start);
         return t * t * (3.0 - 2.0 * t);
+    }
+
+    /**
+     * Gives the fade of the dome at the limit of the far distance of the client. The fade is smooth over the last
+     * {@link #FAR_FADE_FRACTION} of the distance.
+     *
+     * @param edgeDistance the horizontal distance from the player to the edge of the area
+     * @param farDistance the value of the client option {@code dome.farDistance}
+     * @return 1 far from the limit, 0 at the limit and farther, a smooth value between
+     */
+    public static double farFade(double edgeDistance, int farDistance) {
+        if (farDistance <= 0) {
+            return 0.0;
+        }
+        double start = farDistance * (1.0 - FAR_FADE_FRACTION);
+        return 1.0 - fade(edgeDistance, start, farDistance);
+    }
+
+    /**
+     * Gives the full fade of the dome: the fade in near the area and the fade out at the far distance of the client.
+     *
+     * @param edgeDistance the horizontal distance from the player to the edge, negative inside the area
+     * @param start the distance where the dome starts to fade in
+     * @param end the distance where the dome has its full light
+     * @param farDistance the value of the client option {@code dome.farDistance}
+     * @return a value from 0 to 1
+     */
+    public static double fade(double edgeDistance, int start, int end, int farDistance) {
+        return fade(edgeDistance, start, end) * farFade(edgeDistance, farDistance);
     }
 
     /**
