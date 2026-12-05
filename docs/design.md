@@ -4,7 +4,7 @@ SafeHaven is a mod for Minecraft 1.21.1 (NeoForge). It gives more functions to t
 
 ## State
 
-The mod has the API for other mods, the area of a beacon and the command for the operators. It also has the function screen, the cost and the energy dome. It has the functions "no hostile spawns" and "loaded chunks". This document gives the rules of the mod. Each rule that is not in the code yet has the mark **planned** and the number of its issue.
+The mod has the API for other mods, the area of a beacon and the command for the operators. It also has the beacon screen, the cost and the energy dome. It has the functions "no hostile spawns" and "loaded chunks". This document gives the rules of the mod. Each rule that is not in the code yet has the mark **planned** and the number of its issue.
 
 ## Terms
 
@@ -106,16 +106,25 @@ The mod has the API for other mods, the area of a beacon and the command for the
   - `/safehaven function set <position> <function>` sets the function.
   - `/safehaven function clear <position>` removes the function.
   - `/safehaven function get <position>` shows the function and its state.
-- The player selects the function in the function screen of the beacon:
-  - The button "Functions" next to the vanilla beacon screen opens the function screen. The rules of the vanilla beacon screen (distance, lock) also apply to the function screen.
-  - The function screen lists the functions of the registry, sorted by id, with an icon. The entry "No function" removes the function. With more than 5 entries, the screen has pages.
-  - The screen shows the function of the beacon, its state (active or not active), the stock of the consumable and the cost.
-  - A beacon can have a pyramid and a free beam, but no fuel and no stock. Then the screen tells in red that the beacon is off because it has no consumable.
-  - For the function "loaded chunks", the screen also shows the chunks that the beacon loads. It also shows the chunks that all the beacons of the server load, and the limit of the server.
-  - The screen shows this text in red when a limit gives the beacon fewer chunks than its area. The tooltip of the text also gives the number of chunks of the area.
-  - A second line shows the chunks that all the beacons of the owner load, and the limit for each player. The line is red when the owner has no free capacity. For a beacon with no known owner, the line tells that the owner is unknown.
-  - A click on a function selects it. A new selection replaces the current function. The server checks the selection.
-  - The button "Back" opens the vanilla beacon screen again.
+- The player selects the function in the beacon screen:
+  - The beacon screen is the vanilla beacon screen with more parts. The vanilla parts keep their positions and their rules. They are the power buttons, the payment slot, the buttons "Done" and "Cancel", and the inventory.
+  - The panel is 316 x 219 pixels. It is the vanilla panel (230 x 219) with a third dark section, "Function", at the right of "Secondary Power". The panel uses the vanilla texture of the beacon screen.
+  - The panel fits in 320 x 240 scaled pixels, the smallest GUI area of the game. Thus it fits at each GUI scale, also in a window of 854 x 480 pixels. A unit test checks the layout (`BeaconPanelLayout`).
+  - The section "Function" has buttons with the look of the vanilla power buttons. It has 3 columns and 3 rows, on the rows of the primary powers. Each button shows the icon of a function, and its tooltip gives the name. The first button ("No function") removes the function.
+  - The buttons show the functions of the registry, sorted by id. With more than 9 entries, two page buttons show at the right of the button "Cancel".
+  - A click on a function selects it at once. The function needs no payment and does not use the button "Done". A new selection replaces the current function. The server checks the selection. The button of the current function shows as selected.
+  - The stock slot is in the grey area at the right of the inventory. At its right, two lines show the stock in game days and the cost of one item. Their tooltip gives the full cost.
+  - Under the stock slot, one line shows the state: active, not active, no function, or off with no stock. The tooltip gives the full sentence.
+  - A beacon can have a pyramid and a free beam, but no fuel and no stock. Then the state line tells in red that the beacon is off.
+  - For the function "loaded chunks", three more lines show the chunks:
+    - the chunks that the beacon loads, and the chunks of its area
+    - the chunks that all the beacons of the server load, and the limit of the server
+    - the chunks that the beacons of the owner load, and the limit for each player
+  - The screen shows the first chunk line in red when a limit gives the beacon fewer chunks than its area. It shows the owner line in red when the owner has no free capacity. For a beacon with no known owner, the owner line tells that the owner is unknown.
+  - A text that is wider than the panel ends with "...". Its tooltip gives the full text.
+  - The bounds of the screen contain all its parts. Item list mods such as JEI use these bounds, so they need no exclusion area. The mod has no JEI plugin and no JEI dependency.
+  - The beacon menu of the game has the parts of the mod. The stock slot comes after the slots of the inventory (index 37). The data slots of the mod come after the vanilla data slots. A shift click moves a consumable into the stock slot, and the stock back to the inventory. Other items follow the vanilla rule.
+  - The mod shows its screen in place of the vanilla beacon screen. A screen of another mod that extends the vanilla beacon screen stays.
 - The beacon saves its function. A beacon that a player breaks loses its function.
 
 ## Cost
@@ -126,7 +135,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
   - prismarine crystals,
   - nether quartz.
 - A data pack can change the tag. The tag also contains the items of the tag `#beaconhold:beacon_consumables`, when a data pack has this tag.
-- The player puts one stack of the consumable in the slot of the function screen. The slot accepts one stack of one item.
+- The player puts one stack of the consumable in the stock slot of the beacon screen. The slot accepts one stack of one item.
 - A hopper, or a pipe of another mod, puts the consumable into the stock from all the sides of the beacon. It uses the item capability of the beacon. It puts items only into an empty stock or a stock of the same item, up to one stack. A hopper or a pipe cannot take items out of the stock.
 - The server option `cost.ticksPerItem` gives the number of ticks for each item. The default value is 3,750 ticks, so one stack of 64 items lasts 10 game days.
 - The beacon has a fuel: the ticks that the last item still gives. When the fuel is empty and the function can operate, the beacon takes one item from the stock. Each update removes the ticks of operation from the fuel.
@@ -136,7 +145,7 @@ The mod has the API for other mods, the area of a beacon and the command for the
 - The clients get the power state of each beacon, and they hide the beam of a beacon that is off.
 - The server option `cost.consumableRequired` turns the consumable off. Then the vanilla rule applies: a beacon with a pyramid and a free beam is on. The beacon keeps its stock and its fuel. The vanilla powers get no level bonus. A change of the option applies at the next update of each beacon.
 - A comparator next to a beacon gives a signal from the level of the stock. The formula is the formula of a container with one slot. An empty stock gives 0, one item gives 1, and a full stack gives 15. The fuel of the last item does not count.
-- The function screen shows the time that the stock and the fuel give, in game days. With less than one game day, the screen shows the text in red, and the beacon makes smoke at each update.
+- The beacon screen shows the time that the stock and the fuel give, in game days. With less than one game day, the screen shows the text in red, and the beacon makes smoke at each update.
 - An active beacon with less than one game day of stock and fuel warns the players in its area at each update. The client shows a red message above the hotbar and plays a bell sound. The client shows the warning of a beacon at most one time in 5 minutes.
 - The client option `warnings.lowStock` turns the warning off. With the server option `cost.consumableRequired` off, the beacons send no warning.
 - The beacon saves its stock, its fuel and the time of the last use of the fuel. They stay after a restart of the server.
@@ -234,6 +243,5 @@ The owner of the project gives the answers. Until then, the design uses the defa
 1. Loaded chunks: a beacon with no known owner has only the limit of the server. Is this rule correct, or does such a beacon load no chunk (#19)?
 2. Loaded chunks: is 256 a good default for the limit for each player? With the default radii, 256 chunks are enough for 2 beacons at the pyramid level 4 (#19).
 3. No hostile spawns: do the reinforcements of zombies also stop?
-4. Selection: the function screen opens from a button next to the vanilla beacon screen. Is a separate screen correct?
-5. Dome: a function of another mod can hide its area (`showsArea(false)`). Does a beacon with such a function and an active beam show the dome? The code shows no dome.
-6. Dome: with the option `area.vanillaPowersUseArea` off, does a beacon with no function show the dome? The code shows no dome.
+4. Dome: a function of another mod can hide its area (`showsArea(false)`). Does a beacon with such a function and an active beam show the dome? The code shows no dome.
+5. Dome: with the option `area.vanillaPowersUseArea` off, does a beacon with no function show the dome? The code shows no dome.

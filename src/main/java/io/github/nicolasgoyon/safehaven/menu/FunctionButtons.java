@@ -1,7 +1,7 @@
 package io.github.nicolasgoyon.safehaven.menu;
 
 /**
- * The rules of the buttons of the function screen. This class uses no class of the game.
+ * The rules of the function buttons of the beacon screen. This class uses no class of the game.
  *
  * <p>The screen shows a list of entries: the entry 0 removes the function, and the entry {@code i + 1} selects the
  * function {@code i} of the sorted list of the functions. The id of the button of an entry is the index of the entry.
@@ -9,9 +9,6 @@ package io.github.nicolasgoyon.safehaven.menu;
 public final class FunctionButtons {
     /** The id of the button that removes the function. */
     public static final int NONE = 0;
-
-    /** The id of the button that opens the vanilla beacon screen again. */
-    public static final int BACK = -1;
 
     private FunctionButtons() {
     }

@@ -12,7 +12,7 @@ NeoForge mod: more functions for the beacon (no hostile spawns, loaded chunks) a
 
 ## Features
 
-A beacon keeps its vanilla powers and can have one function of the mod at a time. The player selects the function in a function screen. The button "Functions" next to the vanilla beacon screen opens it.
+A beacon keeps its vanilla powers and can have one function of the mod at a time. The player selects the function in the beacon screen. The section "Function" is next to "Primary Power" and "Secondary Power". The stock slot of the consumable is at the right of the inventory. All the parts are inside the beacon screen, so item list mods such as JEI do not cover them.
 
 - **Consumable**: a beacon is on only with a stock of the consumable. The consumable is amethyst shard, prismarine crystals or nether quartz. One stack lasts 10 game days. With no stock, the beacon is off: no beam, no vanilla powers, no function and no dome.
 - **Hoppers**: a hopper fills the stock from all the sides of the beacon. A comparator gives a signal from the level of the stock.
